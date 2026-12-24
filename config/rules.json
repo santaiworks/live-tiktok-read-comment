@@ -1,0 +1,254 @@
+{
+  "_info": "Aturan prioritas. Bisa diedit saat live, otomatis ke-reload. Gift dicocokkan dari atas ke bawah, yang pertama cocok dipakai. Poin dikali jumlah gift (combo).",
+  "chat": {
+    "_info": "mode \"any\" = semua komen masuk antrian (komennya jadi alasan). mode \"command\" = wajib pakai perintah skenario, mis. !rusak.",
+    "mode": "any",
+    "minChars": 2,
+    "spam": {
+      "_info": "Saringan spam. Yang dianggap spam: komen dobel (teks sama dari orang yang sama dalam dupWindowMin menit), link/promo, huruf diulang, copas massal, dan banjir komen (lebih dari burstCount komen dalam burstSec detik = di-mute muteMin menit). Komen beda dari orang yang sama TIDAK dianggap spam: cooldownAfterServedSec dan maxTickets = 0 (mati). Penyawer (gift dalam giftBypassMin menit) bebas dari batas per orang. Komen yang disaring cuma dicatat di terminal (🚫). enabled false = saringan dibuka semua. Kata kasar & cek AI tetap jalan.",
+      "enabled": true,
+      "cooldownAfterServedSec": 0,
+      "maxTickets": 0,
+      "windowMin": 10,
+      "dupWindowMin": 10,
+      "copyWindowSec": 30,
+      "copyUsers": 99,
+      "burstCount": 5,
+      "burstSec": 20,
+      "muteMin": 5,
+      "blockLinks": true,
+      "giftBypassMin": 30,
+      "extraPatterns": []
+    },
+    "memory": {
+      "_info": "Ingatan obrolan per penonton: komen lanjutan dari orang yang sama dijawab nyambung kayak chat. turns = berapa tanya-jawab terakhir yang diingat (0 = mati), minutes = lupa kalau lebih lama dari ini.",
+      "turns": 8,
+      "minutes": 60
+    },
+    "aiFilter": {
+      "_info": "Komen yang lolos saringan lokal LANGSUNG dapat tiket; AI ngecek di belakang (spam/kasar/sara/seksual/lainnya). Kalau melanggar: dicoret dari antrian, dan kalau keburu dipanggil komennya nggak dibacakan. timeoutMs = batas tunggu AI (nggak nahan antrian). failOpen true = kalau AI timeout/limit, komen tetap dianggap aman. Tiap komen dinilai sendiri: yang melanggar dibuang, komen normal orang yang sama tetap dijawab. strikesToMute = berapa kali ditolak AI dalam strikeWindowMin menit sampai di-mute muteMin menit (0 = nggak pernah mute).",
+      "enabled": true,
+      "perMinute": 30,
+      "timeoutMs": 8000,
+      "failOpen": false,
+      "strikesToMute": 3,
+      "allowLabels": [],
+      "_allowInfo": "Label AI yang tetap dibolehkan (komen tetap dibacakan). Kosongkan [] supaya spam/promo ditolak lagi.",
+      "learn": true,
+      "promoteAfterUsers": 2,
+      "maxOkSeen": 0,
+      "_learnInfo": "learn = kata pemicu dari AI dipelajari. Kata jadi terlarang setelah dipakai promoteAfterUsers orang berbeda dan nggak pernah muncul di komen aman (lebih dari maxOkSeen kali). Hasilnya di config/badwords-learned.txt, hapus barisnya kalau salah blok.",
+      "strikeWindowMin": 10,
+      "muteMin": 2
+    }
+  },
+  "baseApproval": 0.45,
+  "maxApproval": 0.95,
+  "gifts": [
+    {
+      "match": {
+        "minDiamonds": 100
+      },
+      "priority": 100,
+      "vip": true,
+      "approvalBonus": 1,
+      "effect": "vip",
+      "label": "VIP",
+      "icon": "👑"
+    },
+    {
+      "match": {
+        "minDiamonds": 30,
+        "maxDiamonds": 99
+      },
+      "priority": 20,
+      "approvalBonus": 0.25,
+      "effect": "big",
+      "label": "Sultan",
+      "icon": "💰"
+    },
+    {
+      "match": {
+        "minDiamonds": 5,
+        "maxDiamonds": 29
+      },
+      "priority": 5,
+      "approvalBonus": 0.1,
+      "effect": "medium",
+      "label": "Pelicin",
+      "icon": "💸"
+    },
+    {
+      "match": {
+        "name": "Rose"
+      },
+      "priority": 1,
+      "approvalBonus": 0.03,
+      "effect": "small",
+      "label": "Mawar",
+      "icon": "🌹"
+    },
+    {
+      "match": {
+        "minDiamonds": 1
+      },
+      "priority": 1,
+      "approvalBonus": 0.02,
+      "effect": "small",
+      "label": "Gift",
+      "icon": "🎁"
+    }
+  ],
+  "likes": {
+    "every": 100,
+    "priority": 1
+  },
+  "follow": {
+    "priority": 1
+  },
+  "share": {
+    "priority": 1
+  },
+  "limits": {
+    "maxQueue": 60,
+    "reasonMaxChars": 80,
+    "joinCooldownSec": 10,
+    "minServeSec": 6,
+    "fairQueue": true,
+    "_infoFairQueue": "fairQueue true = antrian gilir: penonton yang belum/jarang dijawab di sesi ini didahulukan dari yang sudah sering (VIP & prioritas gift tetap di atas)."
+  },
+  "npc": {
+    "_info": "NPC otomatis maju kalau antrian kosong sekian detik. Penonton asli tetap didahulukan.",
+    "enabled": false,
+    "idleSec": 8
+  },
+  "greet": {
+    "_info": "Bu HRD nyapa nama depan penonton. join = penonton masuk, cuma pas sepi (ada antrian / komen lagi dicek = dilewati). Yang udah komen nggak disapa lagi. staleSec = sapaan masuk yang nunggu kelamaan dibuang.",
+    "join": false,
+    "salam": false,
+    "hello": false,
+    "joinText": "Hi {name}",
+    "staleSec": 20,
+    "follow": false,
+    "share": false,
+    "minGapSec": 6,
+    "perUserCooldownMin": 30,
+    "maxPending": 3
+  },
+  "giftActions": {
+    "_info": "Aksi NPC kalau dapat gift. Dicocokkan dari atas, yang pertama cocok dipakai. match.name = nama gift TikTok (Rose, Finger Heart, ...), minDiamonds = total koin (koin x jumlah). action: joget | party | love | nod. sec = lama aksi. label + icon = tampil di daftar gift samping layar ({npc} = nama NPC; tanpa label = nggak ditampilkan). say = kunci kalimat di scene.giftLines skenario (kosongkan = diam). cooldownSec = jeda per penonton biar combo nggak bikin ribut.",
+    "enabled": true,
+    "cooldownSec": 60,
+    "list": [
+      {
+        "match": {
+          "minDiamonds": 99
+        },
+        "action": "party",
+        "sec": 10,
+        "say": "party",
+        "label": "Pesta! {npc} joget bareng",
+        "icon": "🎉"
+      },
+      {
+        "match": {
+          "minDiamonds": 20
+        },
+        "action": "joget",
+        "sec": 8,
+        "say": "joget",
+        "label": "{npc} joget",
+        "icon": "🕺"
+      },
+      {
+        "match": {
+          "name": "Rose"
+        },
+        "action": "nod",
+        "sec": 3,
+        "say": "rose",
+        "label": "Disapa {npc}",
+        "icon": "🌹"
+      },
+      {
+        "match": {
+          "name": "Finger Heart"
+        },
+        "action": "love",
+        "sec": 4,
+        "say": "love",
+        "label": "{npc} kirim love",
+        "icon": "🫰"
+      },
+      {
+        "match": {
+          "minDiamonds": 1
+        },
+        "action": "nod",
+        "sec": 2
+      }
+    ]
+  },
+  "giftMenu": {
+    "_info": "Daftar gift di samping kanan layar. max = jumlah baris (urutan: aksi NPC dulu, lalu VIP, lalu prioritas antri, lalu like).",
+    "max": 5
+  },
+  "giftPopup": {
+    "_info": "Foto avatar penonton muncul gede di tengah layar tiap kirim gift. cooldownSec = jeda per penonton (combo nggak muncul berkali-kali).",
+    "enabled": true,
+    "cooldownSec": 8
+  },
+  "mood": {
+    "_info": "Meteran mood HRD. Penuh = event Cuti Bersama (semua di-ACC). Makin penuh, peluang ACC makin besar.",
+    "goal": 500,
+    "eventSec": 90,
+    "maxApprovalBonus": 0.2,
+    "points": {
+      "like": 1,
+      "giftDiamond": 5,
+      "follow": 20,
+      "share": 30
+    }
+  },
+  "leaderboard": {
+    "_info": "Papan Top Donatur & Top Penyemangat di overlay. Muncul kalau total >= minimal.",
+    "enabled": true,
+    "size": 3,
+    "minDiamonds": 1,
+    "minLikes": 50
+  },
+  "tips": {
+    "_info": "Kalau sepi, NPC bercerita ala penyiar radio sesuai persona skenario (bukan nyapa penonton). Cerita berikutnya disiapin duluan (teks + suara) selagi NPC masih ngomong, jadi begitu sepi langsung diputar. idleSec = jeda hening sebelum cerita mulai, gapSec = jarak minimal antar awal cerita, prepSec = mulai nyiapin sekian detik sebelumnya. ai=true: AI (topik dari scene.yapTopics, maks scene.yapMaxWords kata), gagal = pakai scene.tips tanpa {name}. ai=false = selalu scene.tips (hemat token). Penonton yang komen langsung motong.",
+    "enabled": true,
+    "idleSec": 4,
+    "gapSec": 25,
+    "ai": false,
+    "prepSec": 12,
+    "recapJoins": 5,
+    "teaserChance": 0.4,
+    "_infoRetensi": "recapJoins = minimal penonton baru sebelum rekap. Rekap \"buat yang baru gabung\" (isi dari scene.yapRecap, kalau kosong dari scene.hook, tanpa nama): pas sepi diselipkan di awal cerita AI, pas antrian rame diucapkan kalimat pendek tanpa AI paling cepat tiap recapEverySec detik (0 = mati). teaserChance = peluang cerita ditutup teaser topik berikutnya (0 = mati).",
+    "recapEverySec": 180
+  },
+  "tts": {
+    "viewerVoice": "id-ID-GadisNeural",
+    "_infoViewerVoice": "Suara buat bacain komen penonton (beda dari suara NPC). Kosongkan (\"\") supaya NPC yang bacain komennya seperti dulu.",
+    "readComment": "never",
+    "_infoReadComment": "readComment: never = komen penonton nggak pernah dibacakan (menimpa setelan skenario). Kosongkan untuk ikut skenario."
+  },
+  "host": {
+    "_info": "Pengingat di panel admin tiap sekian menit buat host nyapa langsung (tombol Host ngomong). 0 = mati. TikTok menilai live yang full otomatis tanpa orang sebagai konten pasif.",
+    "remindMin": 15,
+    "auto": {
+      "_info": "Jeda otomatis acak: NPC istirahat sebentar lalu lanjut sendiri. everyMin = jarak antar jeda [min, max] menit, sec = lama jeda [min, max] detik. Komen tetap masuk antrian.",
+      "enabled": true,
+      "everyMin": [
+        12,
+        20
+      ],
+      "sec": [
+        35,
+        60
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Gala Santai • Galatama</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#062528;color:ivory;height:100vh;display:grid;place-items:center;font:600 16px "Segoe UI",sans-serif}
+main{position:relative;container-type:inline-size;width:min(100vw,56.25vh);aspect-ratio:9/16;overflow:hidden;background:#78c9cc}
+canvas,section{position:absolute;inset:0;width:100%;height:100%}
+section{background:linear-gradient(#062329ab,transparent 22%,transparent 58%,#04292bea 77%,#052528);padding:5cqw;font-size:3.3cqw;text-shadow:0 1px 4px #03262466}
+header,footer,#tabs,.line{display:flex;align-items:center;justify-content:space-between}
+h1{font:italic 950 8.4cqw/.98 "Arial Black",sans-serif;letter-spacing:-.55cqw;margin:0;text-transform:uppercase}
+em,b{color:#ffda66}small{font-size:2.7cqw;letter-spacing:.45cqw;font-weight:800}
+time{font:900 6cqw monospace;background:#072f32;border-radius:2cqw;padding:1cqw 2cqw;color:#ffdc67}
+#tabs{margin:3cqw 0 1cqw;gap:.7cqw}#tabs span{flex:1;text-align:center;background:#052f36c9;border-radius:1.6cqw;padding:1.5cqw 0;font-size:2.8cqw}
+#tabs .on{background:#ffda66;color:#062c31;text-shadow:none}
+#place{display:inline-block;padding:1cqw 2cqw;border-radius:1cqw;background:#083134cc}
+#news{text-align:center;color:#063333;background:#ffdc72;border-radius:4cqw;margin:2cqw auto;padding:1cqw 2cqw;width:fit-content;text-shadow:none}
+#news:empty{display:none}
+article{position:absolute;bottom:4cqw;left:5cqw;right:5cqw}
+#name{color:#fff; text-shadow:0 2px 4px #062828;font:900 italic 6cqw "Segoe UI";overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#result{font-size:4cqw;color:#ffe082}
+#mc{height:10cqw;display:flex;align-items:center;color:#baf6e7;line-height:1.15;overflow:hidden}
+aside{background:#021e23aa;border:1px solid #b1f4df44;border-radius:3cqw;padding:2cqw 3cqw}
+.line{height:5.3cqw;gap:2cqw}.line span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#record{color:#ffc553;margin-top:1cqw;font-size:3cqw}
+footer{margin-top:2cqw;font-size:2.85cqw}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;background:#04292bea;border:1px solid #abf6e6aa;border-radius:3cqw;font-size:2.8cqw;padding:.5cqw 1.55cqw;color:white;max-width:30cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag.focus{background:#ffda66;color:#072f32;border-color:#fff29d}
+#news{font-size:2.8cqw;max-width:85cqw}
+#name{font-size:4.6cqw}
+#result{font-size:3.6cqw}
+#mc{height:8cqw;font-size:3cqw}
+#place{margin-top:2cqw}
+#news{position:absolute;top:18%;width:90%;left:5%;max-width:90%;z-index:2}
+#rare{position:absolute;top:15%;left:5%;width:90%;padding:1.6cqw;text-align:center;background:linear-gradient(110deg,#1f173bfa,#36195aed);border:1px solid currentColor;border-radius:2cqw;font-weight:900;animation:pop .32s ease-out}
+#rare[hidden]{display:none}
+article{bottom:3.3cqw}
+#name{font-size:4.5cqw}
+#mc{height:7.2cqw;font-size:2.8cqw}
+.title,.catch{display:flex;align-items:center;justify-content:space-between;gap:1.2cqw}
+.title{padding-bottom:.7cqw;border-bottom:1px solid #c2f7ed36}
+#feed{height:23.2cqw;font-size:3.1cqw}
+.catch{height:5.8cqw;animation:pop .24s ease-out}
+.catch b{width:10cqw;border-radius:1.1cqw;background:var(--hue);color:#062123;font-weight:950;text-shadow:none;text-align:center}
+.catch span,.catch strong{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.catch strong{color:var(--hue);flex:1.12}
+.catch i{font:700 2.9cqw monospace}
+#record{border-top:1px solid #c2f7ed36;padding-top:1cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes pop{from{opacity:.2;transform:translateY(-4px)}}
+</style><link rel="stylesheet" href="./prize.css">
+<main><canvas></canvas><div id="labels"></div><section>
+<header><div><small>PEMANCINGAN SANTAI　/　LIVE</small><h1>Gala <em>Santai</em></h1></div><time id="timer">05:00</time></header>
+<div id="place">Memuat kolam…</div><div id="news"></div><div id="rare" hidden></div>
+<article><div id="name">Menunggu pemancing</div><div id="result">Masuk live atau komen untuk mancing</div>
+<div id="mc"></div><aside><div class="title"><small>HASIL PANCING</small><b id="total"></b></div><div id="feed"></div><div id="record"></div></aside>
+<footer><span>!spot 1–6 · !riwayat · !rekor</span><b>🌹 +1 umpan spesial</b></footer></article>
+</section><div id="prize" hidden role="status">
+ <div class="inside">
+  <div class="cap"><div><div class="stamp" id="serial"></div><div id="species"></div></div><div id="grade"></div></div>
+  <div class="art"><canvas id="portrait" width="600" height="310"></canvas></div>
+  <div class="stats">
+   <div><small>BOBOT</small><strong id="mass"></strong></div>
+   <div><small>SPOT</small><strong id="spot"></strong></div>
+   <div><small>UMPAN</small><strong id="bait"></strong></div>
+  </div>
+  <div class="owner"><small>PEMANCING</small><span id="owner"></span></div>
+ </div>
+</div></main><script type="module" src="./lake.js"></script></html>

@@ -1,0 +1,116 @@
+{
+  "_info": "Skenario game: Awas Ada Bos! LIVE (pixel runner mrncstore). Antrian & NPC mati, overlay nampilin /runner/live.html. Maskot lari otomatis dikejar penonton: yang komen jadi pengejar paling depan (komennya jadi balon omongan), yang join ikut lari di belakang. Gift penonton = rintangan atau bantuan. Ubah efek gift di scene.gameRules.tiers (dicek urut dari atas, yang pertama cocok dipakai; match.gift = nama gift, match.min/max = harga koin per gift).",
+  "title": "Catch Me",
+  "subtitle": "Komen / join = ikut ngejar maskot! Mawar = rintangan, gift lain = bantuan.",
+  "command": "!lari",
+  "ticketPrefix": "AB",
+  "alwaysApprove": true,
+  "npc": {
+    "name": "mrnc",
+    "role": "pelari kabur dari kejaran penonton",
+    "voice": "id-ID-ArdiNeural"
+  },
+  "verdicts": {
+    "approved": "LOLOS",
+    "rejected": "KENA"
+  },
+  "callLine": [
+    "Kak {name}, sini."
+  ],
+  "persona": "Maskot kantong kertas mrncstore yang kabur dikejar penonton live.",
+  "theme": {
+    "accent": "#FF3B1F",
+    "bg": "#10182c",
+    "panel": "#191919"
+  },
+  "templates": {
+    "approved": [
+      "Gas terus, kak {name}!"
+    ],
+    "rejected": [
+      "Aduh, kak {name}!"
+    ]
+  },
+  "scene": {
+    "mode": "game",
+    "gameUrl": "/runner/live.html",
+    "gameRules": {
+      "tiers": [
+        {
+          "label": "Rintangan",
+          "icon": "🌹",
+          "match": {
+            "gift": [
+              "rose",
+              "mawar"
+            ]
+          },
+          "effect": "obstacle",
+          "n": 1,
+          "bad": true
+        },
+        {
+          "label": "Perisai",
+          "icon": "🛡️",
+          "match": {
+            "min": 1,
+            "max": 9
+          },
+          "effect": "guard",
+          "bad": false
+        },
+        {
+          "label": "Turbo",
+          "icon": "🚀",
+          "match": {
+            "min": 10,
+            "max": 29
+          },
+          "effect": "turbo",
+          "sec": 5,
+          "bad": false
+        },
+        {
+          "label": "Rentetan rintangan",
+          "icon": "🔥",
+          "match": {
+            "min": 30,
+            "max": 99
+          },
+          "effect": "obstacle",
+          "n": 3,
+          "bad": true
+        },
+        {
+          "label": "Ledakkan + pengejar mundur",
+          "icon": "💥",
+          "match": {
+            "min": 100,
+            "max": 499
+          },
+          "effect": "clear",
+          "bad": false
+        },
+        {
+          "label": "Kebal + hujan koin",
+          "icon": "👻",
+          "match": {
+            "min": 500
+          },
+          "effect": "ghost",
+          "sec": 15,
+          "bad": false
+        }
+      ],
+      "likeEvery": 200,
+      "reviveSec": 10,
+      "resultSec": 8,
+      "dodge": 0.7,
+      "maxSpeed": 560,
+      "maxQueue": 12,
+      "target": 999999999,
+      "bgmVolume": 0.35,
+      "sfxVolume": 0.8
+    }
+  }
+}

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Santai Live - Admin</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #14171f; color: #e8ebf3; margin: 0; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  section { background: #1e2330; border-radius: 10px; padding: 14px 16px; }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 20px; }
+  h2 { margin: 0 0 10px; font-size: 14px; color: #9aa4bd; text-transform: uppercase; letter-spacing: .08em; }
+  button, select, input { font: inherit; background: #2b3245; color: inherit; border: 1px solid #3a4360; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover { background: #36405a; }
+  input { cursor: text; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+  dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 10px; margin: 0; font-size: 14px; }
+  dt { color: #9aa4bd; }
+  textarea { width: 100%; height: 360px; background: #11141b; color: #cfe3ff; border: 1px solid #3a4360; border-radius: 6px; font: 12px/1.45 Consolas, monospace; padding: 8px; box-sizing: border-box; }
+  #log { font-size: 13px; max-height: 220px; overflow: auto; color: #b9c2d8; }
+  .wide { grid-column: 1 / -1; }
+  #saveMsg { font-size: 13px; }
+  .pill { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #2b3245; }
+  .pill.ok { background: #1f5f45; } .pill.wait { background: #6b5518; } .pill.bad { background: #6b2430; }
+  #ttConnect { background: #2563eb; border-color: #2563eb; }
+</style>
+</head>
+<body>
+  <h1>Santai Live - Panel Admin</h1>
+
+  <section class="wide">
+    <h2>Koneksi TikTok Live</h2>
+    <div class="row">
+      <span>@</span><input id="ttUser" placeholder="username atau link live TikTok" size="34" />
+      <button id="ttConnect">Konek</button>
+      <button id="ttDisconnect">Putus</button>
+      <span id="ttState" class="pill">-</span>
+    </div>
+    <small style="color:#9aa4bd">Akun harus sedang live. Kalau belum live, engine coba lagi otomatis. Username disimpan, jadi besok tinggal jalankan <code>npm start</code>.</small>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <dl>
+      <dt>TikTok</dt><dd id="sTiktok">-</dd>
+      <dt>AI</dt><dd id="sAi">-</dd>
+      <dt>TTS</dt><dd id="sTts">-</dd>
+      <dt>Antrian</dt><dd id="sQueue">-</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Kontrol</h2>
+    <div class="row">Skenario: <select id="scenario"></select> <button id="applyScenario" title="Antrian tetap. Mau dikosongkan? pakai tombol Kosongkan antrian">Ganti skenario</button> <span id="activeScenario" style="color:#9aa4bd;font-size:13px"></span></div>
+    <div class="row">
+      <button data-cmd="skip">Skip suara</button>
+      <button id="pause">Jeda loket</button>
+      <button id="hostLive" title="NPC pamit & diam, kamu ngobrol langsung sama penonton">🎤 Host ngomong</button>
+      <button data-cmd="clear">Kosongkan antrian</button>
+    </div>
+    <div class="row">
+      <button id="npcToggle">NPC otomatis: -</button>
+      <button id="chatMode">Antri: semua komen</button>
+      <button id="forceEvent">Paksa event Cuti Bersama</button>
+      <span id="moodInfo" style="color:#9aa4bd"></span>
+    </div>
+    <h2 style="margin-top:14px">Tes / simulasi</h2>
+    <div class="row">
+      <button data-sim="chat">+ Komen antri</button>
+      <button data-sim="gift">+ Gift acak</button>
+      <button data-sim="like">+ Like</button>
+      <button data-sim="follow">+ Follow</button>
+      <button data-sim="join">+ Penonton masuk</button>
+    </div>
+    <div class="row">
+      <button data-gim="poll">Mulai polling</button>
+      <button data-gim="kata">Mulai satu kata</button>
+      <small style="color:#9aa4bd">Cuma jalan di skenario yang punya gimmick (curhat). Otomatis tiap beberapa menit juga.</small>
+    </div>
+    <div class="row">
+      <input id="mName" placeholder="nama" size="10" />
+      <input id="mText" placeholder="!cuti liburan" size="24" />
+      <button id="mSend">Kirim komen</button>
+    </div>
+  </section>
+
+  <section class="wide">
+    <h2>Topik cerita saat sepi <span id="topicScenario" style="font-size:13px;text-transform:none;letter-spacing:0;color:#9aa4bd"></span></h2>
+    <textarea id="yapTopics" spellcheck="false" style="min-height:140px" placeholder="satu topik per baris, contoh: resolusi 2027 yang tiap tahun janji diet"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="saveTopics">Simpan topik (langsung berlaku)</button>
+      <button id="resetTopics">Batal / muat ulang</button>
+      <small style="color:#9aa4bd">Kalau live sepi, NPC cerita ala penyiar radio dari salah satu topik ini (digilir, nggak ngulang sebelum semua kebagian). Tersimpan ke skenario yang aktif.</small>
+    </div>
+  </section>
+
+  <section class="wide" id="battleBox" hidden>
+    <h2>Pertandingan Battle (VS)</h2>
+    <textarea id="battleVs" spellcheck="false" style="height:110px;min-height:0" placeholder="satu pertandingan per baris, contoh:&#10;MU vs Arsenal&#10;Persib vs Persija"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="saveVs">Simpan &amp; mulai ronde baru</button>
+      <button id="resetVs">Batal / muat ulang</button>
+      <small style="color:#9aa4bd">Ronde jalan berulang sesuai urutan daftar ini (isi satu baris = pertandingan itu terus). Warna tim opsional: <code>Persib #1565C0 vs Persija #E53935</code>. Penonton gabung dengan komen A / B atau nama timnya.</small>
+    </div>
+  </section>
+
+  <section class="wide">
+    <h2>Papan Top Donatur &amp; Top Penyemangat <span id="boardMsg" style="font-size:13px;text-transform:none;letter-spacing:0"></span></h2>
+    <div class="row">
+      <label><input type="checkbox" id="bEnabled" style="cursor:pointer" /> Tampilkan di overlay</label>
+      <label>Jumlah ditampilkan <input id="bSize" type="number" min="1" max="5" style="width:60px" /></label>
+      <label>Minimal diamond (Top Donatur) <input id="bMinDiamonds" type="number" min="0" style="width:90px" /></label>
+      <label>Minimal like (Top Penyemangat) <input id="bMinLikes" type="number" min="0" style="width:90px" /></label>
+    </div>
+    <div class="row">
+      <button id="bSave">Simpan pengaturan papan</button>
+      <button id="bReset">Reset papan (mulai dari nol)</button>
+    </div>
+    <small style="color:#9aa4bd">Tersimpan di data/leaderboard.json, tetap ada walau engine di-restart, sampai ditekan "Reset papan". Orang baru muncul di papan kalau totalnya sudah mencapai minimal.</small>
+  </section>
+
+  <section class="wide">
+    <h2>Aturan gift / like (rules.json) <span id="saveMsg"></span></h2>
+    <textarea id="rules" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button id="saveRules">Simpan aturan (langsung berlaku)</button></div>
+  </section>
+
+  <section class="wide"><h2>Log</h2><div id="log"></div></section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let ws, joinMode = 'any', hostOn = false, paused = false, npcOn = true, boardEditing = false, activeScenario = '';
+let vsEditing = false, lastVsText = null;
+let topicEditing = false, topicScenarioId = '', lastTopicsText = null;
+
+function send(obj) { if (ws?.readyState === 1) ws.send(JSON.stringify(obj)); }
+function log(text) {
+  const line = document.createElement('div');
+  line.textContent = `${new Date().toLocaleTimeString()}  ${text}`;
+  $('log').prepend(line);
+  while ($('log').children.length > 80) $('log').lastChild.remove();
+}
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?role=admin`);
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type === 'status') {
+      showTiktok(m.tiktok);
+      if (document.activeElement !== $('ttUser') && m.tiktokUsername) $('ttUser').value = m.tiktokUsername;
+      $('sAi').textContent = m.ai;
+      $('sTts').textContent = m.tts;
+      // jangan timpa pilihan dropdown tiap status masuk (status TikTok datang tiap 15 detik)
+      const opts = m.scenarios.map((s) => `<option value="${s.id}">${s.title}</option>`).join('');
+      if ($('scenario').dataset.opts !== opts) { $('scenario').innerHTML = opts; $('scenario').dataset.opts = opts; }
+      if (m.scenario !== activeScenario) { activeScenario = m.scenario; $('scenario').value = m.scenario; }
+      $('activeScenario').textContent = `aktif: ${m.scenarios.find((s) => s.id === m.scenario)?.title || m.scenario}`;
+      if (document.activeElement !== $('rules')) $('rules').value = m.rules;
+      try {
+        const lb = { enabled: true, size: 3, minDiamonds: 1, minLikes: 50, ...(JSON.parse(m.rules).leaderboard || {}) };
+        if (!boardEditing) {
+          $('bEnabled').checked = lb.enabled;
+          $('bSize').value = lb.size;
+          $('bMinDiamonds').value = lb.minDiamonds;
+          $('bMinLikes').value = lb.minLikes;
+        }
+      } catch { /* rules rusak, biarkan */ }
+    } else if (m.type === 'status-tiktok') {
+      showTiktok(m.tiktok);
+      log(`TikTok: ${m.tiktok}`);
+    } else if (m.type === 'state') {
+      $('sQueue').textContent = `${m.queueSize} orang, ${m.stats.served} dilayani${m.paused ? ' (dijeda)' : ''}`;
+      paused = m.paused;
+      npcOn = m.npcEnabled;
+      $('npcToggle').textContent = `${m.scenario.scene?.cameoCommands ? 'NPC gift & kata kunci' : 'NPC otomatis'}: ${npcOn ? 'NYALA' : 'MATI'}`;
+      if (m.mood) {
+        $('moodInfo').textContent = m.mood.eventLeft ? `🎉 event jalan, sisa ${m.mood.eventLeft} dtk` : `Mood ${m.scenario.npc.name} ${m.mood.value}/${m.mood.goal}`;
+        $('forceEvent').textContent = `Paksa event ${m.mood.title}`;
+      }
+      joinMode = m.joinMode || 'any';
+      $('chatMode').textContent = joinMode === 'any' ? 'Antri: SEMUA KOMEN' : `Antri: wajib ${m.scenario.command}`;
+      $('mText').placeholder = joinMode === 'any' ? 'komen apa aja...' : `${m.scenario.command} ...`;
+      $('pause').textContent = paused ? 'Lanjutkan loket' : 'Jeda loket';
+      // topik cerita: isi dari skenario aktif, kecuali lagi diketik
+      const topicsText = (m.scenario.scene?.yapTopics || []).join('\n');
+      if (m.scenario.id !== topicScenarioId || (!topicEditing && topicsText !== lastTopicsText)) {
+        topicScenarioId = m.scenario.id;
+        lastTopicsText = topicsText;
+        topicEditing = false;
+        $('yapTopics').value = topicsText;
+        $('topicScenario').textContent = `(${m.scenario.title || m.scenario.id})`;
+      }
+      // daftar VS battle: cuma muncul kalau skenario aktif punya battle
+      const battle = m.scenario.scene?.battle;
+      $('battleBox').hidden = !battle;
+      const vsText = (battle?.matchups || []).map((x) => `${x.a.name} vs ${x.b.name}`).join('\n');
+      if (battle && !vsEditing && vsText !== lastVsText) { lastVsText = vsText; $('battleVs').value = vsText; }
+      hostOn = Boolean(m.hostLive);
+      $('hostLive').textContent = hostOn ? '🎤 Selesai ngomong (NPC lanjut)' : '🎤 Host ngomong';
+      $('hostLive').style.background = hostOn ? '#c2410c' : '';
+    } else if (m.type === 'admin-note') {
+      log(m.text);
+    } else if (m.type === 'toast') {
+      log(m.text);
+    } else if (m.type === 'raw') {
+      log(m.text);
+    } else if (m.type === 'speak') {
+      log(`🔊 ${m.text}`);
+    }
+  };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+
+function showTiktok(text) {
+  $('sTiktok').textContent = text;
+  const el = $('ttState');
+  el.textContent = text;
+  el.className = `pill ${/^terhubung/.test(text) ? 'ok' : /gagal|terputus|tidak valid/.test(text) ? 'bad' : /menghubungkan|coba lagi|belum live|cek status/.test(text) ? 'wait' : ''}`;
+}
+$('ttConnect').onclick = () => send({ type: 'tiktok-connect', username: $('ttUser').value });
+$('ttUser').onkeydown = (e) => { if (e.key === 'Enter') $('ttConnect').click(); };
+$('ttDisconnect').onclick = () => send({ type: 'tiktok-disconnect' });
+
+document.querySelectorAll('[data-sim]').forEach((b) => (b.onclick = () => send({ type: 'sim', kind: b.dataset.sim })));
+document.querySelectorAll('[data-gim]').forEach((b) => (b.onclick = () => send({ type: 'gimmick', kind: b.dataset.gim })));
+document.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = () => send({ type: b.dataset.cmd })));
+$('pause').onclick = () => send({ type: 'pause', value: !paused });
+$('hostLive').onclick = () => send({ type: 'host', value: !hostOn });
+$('npcToggle').onclick = () => send({ type: 'npc', value: !npcOn });
+$('chatMode').onclick = () => send({ type: 'chat-mode', mode: joinMode === 'any' ? 'command' : 'any' });
+$('forceEvent').onclick = () => send({ type: 'event' });
+['bEnabled', 'bSize', 'bMinDiamonds', 'bMinLikes'].forEach((id) => ($(id).oninput = () => (boardEditing = true)));
+$('bSave').onclick = () => {
+  send({ type: 'board-config', enabled: $('bEnabled').checked, size: $('bSize').value, minDiamonds: $('bMinDiamonds').value, minLikes: $('bMinLikes').value });
+  boardEditing = false;
+  $('boardMsg').textContent = '✔ tersimpan';
+  setTimeout(() => ($('boardMsg').textContent = ''), 3000);
+};
+$('bReset').onclick = () => { if (confirm('Reset papan top spender & top like?')) send({ type: 'board-reset' }); };
+$('yapTopics').oninput = () => { topicEditing = true; };
+$('saveTopics').onclick = () => {
+  const topics = $('yapTopics').value.split('\n').map((t) => t.trim()).filter(Boolean);
+  topicEditing = false;
+  lastTopicsText = null; // paksa isi ulang dari state berikutnya
+  send({ type: 'yap-topics', topics });
+};
+$('battleVs').oninput = () => { vsEditing = true; };
+$('saveVs').onclick = () => { vsEditing = false; lastVsText = null; send({ type: 'battle-matchups', text: $('battleVs').value }); };
+$('resetVs').onclick = () => { vsEditing = false; $('battleVs').value = lastVsText || ''; };
+$('resetTopics').onclick = () => { topicEditing = false; $('yapTopics').value = lastTopicsText || ''; };
+$('applyScenario').onclick =() => send({ type: 'scenario', id: $('scenario').value });
+$('mSend').onclick = () => send({ type: 'chat', name: $('mName').value || 'Tester', text: $('mText').value });
+$('saveRules').onclick = async () => {
+  try {
+    const body = JSON.stringify(JSON.parse($('rules').value));
+    const res = await fetch('/api/rules', { method: 'POST', body });
+    const out = await res.json();
+    $('saveMsg').textContent = out.ok ? '✔ tersimpan' : `✖ ${out.error}`;
+  } catch (err) {
+    $('saveMsg').textContent = `✖ JSON tidak valid: ${err.message}`;
+  }
+  setTimeout(() => ($('saveMsg').textContent = ''), 4000);
+};
+
+connect();
+</script>
+</body>
+</html>

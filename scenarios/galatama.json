@@ -1,0 +1,37 @@
+{
+  "title": "Gala Santai • Pemancingan Santai",
+  "subtitle": "Satu kolam, 100 pemancing | !spot 1-6 | !riwayat | !rekor",
+  "command": "!mancing",
+  "ticketPrefix": "GL",
+  "alwaysApprove": true,
+  "npc": {
+    "name": "Bang Jalu",
+    "role": "MC Galatama",
+    "voice": "id-ID-ArdiNeural"
+  },
+  "verdicts": {
+    "approved": "STRIKE",
+    "rejected": "LEPAS"
+  },
+  "callLine": [
+    "Tarik!"
+  ],
+  "persona": "MC galatama yang seru dan sportif.",
+  "theme": {
+    "accent": "#ffbc48",
+    "bg": "#10282a",
+    "panel": "#153b39"
+  },
+  "templates": {
+    "approved": [
+      "Strike!"
+    ],
+    "rejected": [
+      "Coba lagi!"
+    ]
+  },
+  "scene": {
+    "mode": "game",
+    "gameUrl": "/galatama/live.html"
+  }
+}

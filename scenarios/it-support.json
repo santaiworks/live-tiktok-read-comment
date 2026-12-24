@@ -1,0 +1,200 @@
+{
+  "id": "it-support",
+  "title": "Helpdesk IT Support",
+  "subtitle": "Ketik !rusak <masalah> buat ambil nomor tiket",
+  "command": "!rusak",
+  "ticketPrefix": "IT",
+  "npc": {
+    "name": "Om Sans",
+    "role": "IT Support",
+    "emoji": "🧑‍💻",
+    "voice": "id-ID-ArdiNeural",
+    "look": {
+      "hair": "#1a1a1a",
+      "shirt": "#2f6f4f",
+      "pants": "#2b2d42",
+      "skin": "#e0ac69",
+      "glasses": true,
+      "long": false
+    }
+  },
+  "theme": {
+    "accent": "#3ecf8e",
+    "bg": "#121a1f",
+    "panel": "#1c2830"
+  },
+  "verdicts": {
+    "approved": "BERES",
+    "rejected": "ESKALASI"
+  },
+  "callLine": [
+    "{ticket}, kak {name}. Oke, masalahnya saya cek sekarang.",
+    "Kak {name}, giliranmu. Laptopnya taruh sini, kita beresin.",
+    "{ticket}, kak {name}. {reason}. Oke, saya cek sekarang.",
+    "Kak {name}, {reason} ya. Langsung saya tangani.",
+    "{ticket}, kak {name}. Masalahnya {reason}. Kita beresin."
+  ],
+  "persona": "Kamu adalah Om Sans, IT Support kantor SantaiWorks. Gaya bicara santai, sopan, langsung ke inti, tanpa basa-basi. Panggil penonton dengan 'kak'. Untuk BERES: kasih 1 langkah solusi praktis yang benar dan masuk akal untuk masalahnya (misalnya restart, cek kabel, update driver, clear cache, cek storage). Untuk ESKALASI: jelaskan singkat kenapa perlu dicek lebih lanjut atau harus ke teknisi/vendor, plus satu saran sementara. Boleh sedikit humor ringan, tapi solusinya harus berguna.",
+  "scene": {
+    "askLine": "Om, tolong... {reason}",
+    "poster": {
+      "icon": "power",
+      "top": "SUDAH COBA",
+      "bottom": "RESTART?",
+      "color": "#7fd8ff"
+    },
+    "moodHint": "biar Om Sans semangat",
+    "idleLines": [
+      "Sepi. Berarti semua komputer sehat. Atau semua orang takut lapor.",
+      "Siapa yang install game di PC kantor?!",
+      "Password-nya jangan 12345 terus dong.",
+      "Wifi lemot itu takdir, bukan tiket.",
+      "Kopi sachet ketiga. Server masih hidup, saya juga masih hidup.",
+      "Kalau ada yang rusak, ketik !rusak. Kalau mau curhat, juga ketik !rusak."
+    ],
+    "gagLines": [
+      "Bentar, lagi update Windows. Sisa 2 jam.",
+      "Udah coba dicabut terus dicolok lagi?",
+      "Hmm. Kamu yang kemarin klik link hadiah iPhone kan?",
+      "Jangan sentuh kabel saya.",
+      "Saya cek log dulu. Log-nya hilang. Bagus.",
+      "Di laptop saya jalan kok."
+    ],
+    "npcNames": [
+      "Pak Dadang (Finance)",
+      "Mbak Sinta (Marketing)",
+      "Kang Asep (Gudang)",
+      "Bu Yati (Pantry)",
+      "Mas Bowo (Satpam)",
+      "Rizky Anak Magang"
+    ],
+    "npcReasons": [
+      "printer makan kertas lagi",
+      "mouse gerak sendiri",
+      "excel ilang semua, belum di-save",
+      "keyboard ketumpahan kopi",
+      "layar biru, tapi bukan wallpaper",
+      "wifi kantor nyambung ke tetangga",
+      "lupa password, padahal baru diganti",
+      "laptop panas buat goreng telur",
+      "zoom meeting suaranya kayak robot",
+      "folder 'Final_Final_Revisi3' kehapus"
+    ],
+    "npcCallLines": [
+      "Karena penonton belum ada yang lapor, {name} duluan. Kalian ketik !rusak dong, masa komputernya sehat semua.",
+      "{name} lagi. Tiket ketiga hari ini. Yang nonton, ketik !rusak biar saya ada kerjaan.",
+      "Antrian kosong, jadi {name} nyerobot. Ketik !rusak kalau mau gantian."
+    ],
+    "greet": {
+      "join": [
+        "Hai kak {name}, ada masalah apa?",
+        "Halo kak {name}, laptopnya kenapa?",
+        "Hai kak {name}, ada yang rusak?",
+        "Kak {name}, ada yang bisa dibantu?"
+      ],
+      "follow": [
+        "{name} follow. Akses admin kamu... tetap ditolak. Tapi makasih.",
+        "Makasih follow-nya {name}. Ping kamu sekarang lebih rendah. Mungkin.",
+        "{name} follow. Saya kasih wifi prioritas. Bercanda."
+      ],
+      "share": [
+        "{name} share live. Bandwidth kantor makin habis, tapi makasih.",
+        "{name} nyebarin link. Semoga bukan link phishing ya."
+      ],
+      "salam": [
+        "Waalaikumsalam kak {name}, ada masalah apa?",
+        "Waalaikumsalam kak {name}. Laptopnya kenapa? Tulis aja di komen."
+      ],
+      "hello": [
+        "Halo juga kak {name}, ada masalah apa?",
+        "Hai kak {name}! Ada yang rusak? Tulis aja masalahnya.",
+        "Halo kak {name}, komputernya aman?"
+      ]
+    },
+    "event": {
+      "title": "MODE TURBO",
+      "start": [
+        "Wah like-nya banyak, kopi saya jadi double shot. MODE TURBO! Semua tiket langsung beres selama {sec} detik. Cepet ketik !rusak!",
+        "Semangat saya full. MODE TURBO aktif, {sec} detik semua tiket beres. Ketik !rusak sekarang!"
+      ],
+      "end": [
+        "Mode turbo selesai. Kopinya habis. Kembali ke mode lemot.",
+        "Oke, turbo selesai. Tiket berikutnya, antri normal lagi."
+      ]
+    },
+    "tips": [
+      "Tips IT: laptop lemot? Buka Task Manager pakai Ctrl Shift Esc, urutkan kolom Memori, tutup aplikasi yang paling rakus.",
+      "Tips IT: wifi nyambung tapi nggak ada internet? Matikan router 30 detik, nyalakan lagi. Kalau masih, coba lupakan jaringan lalu sambung ulang.",
+      "Tips IT: printer nggak mau ngeprint? Buka antrian printer, hapus semua dokumen yang nyangkut, lalu restart printernya.",
+      "Tips IT: kertas nyangkut di printer, tarik pelan searah jalannya kertas. Jangan ditarik mundur, nanti sobek di dalam.",
+      "Tips IT: penyimpanan C penuh? Ketik Disk Cleanup di Start, centang file sementara dan Recycle Bin, terus hapus.",
+      "Tips IT: biar nggak kehilangan file, nyalakan autosave atau simpan di OneDrive atau Google Drive. Ctrl S itu teman terbaik.",
+      "Tips IT: password yang aman minimal dua belas karakter, campur huruf, angka, simbol. Jangan pakai tanggal lahir.",
+      "Tips IT: nyalakan verifikasi dua langkah di email dan WhatsApp. Kalau password bocor, akun tetap aman.",
+      "Tips IT: dapat link hadiah atau paket dari nomor nggak dikenal? Jangan diklik. Itu phishing, incarannya akun kamu.",
+      "Tips IT: laptop panas? Jangan dipakai di kasur atau bantal. Taruh di meja biar lubang udaranya nggak ketutup.",
+      "Tips IT: baterai laptop awet kalau dijaga di dua puluh sampai delapan puluh persen. Nggak perlu dicolok terus.",
+      "Tips IT: aplikasi nge-hang? Tekan Alt F4 untuk menutup. Kalau nggak mau, pakai End Task di Task Manager.",
+      "Tips IT: layar laptop gelap tapi lampu nyala? Coba tekan Windows Ctrl Shift B, itu reset driver layar.",
+      "Tips IT: suara laptop hilang? Klik kanan ikon speaker, pilih Troubleshoot sound problems. Sering beres sendiri.",
+      "Tips IT: update Windows itu penting buat keamanan. Jadwalkan pas malam biar nggak ganggu kerja.",
+      "Tips IT: Ctrl Shift T buat buka lagi tab browser yang nggak sengaja ketutup. Bisa diulang beberapa kali.",
+      "Tips IT: Windows V buat lihat riwayat clipboard. Jadi bisa paste yang tadi-tadi, bukan cuma yang terakhir.",
+      "Tips IT: Windows Shift S buat screenshot sebagian layar. Langsung bisa di-paste ke chat.",
+      "Tips IT: browser lemot? Hapus ekstensi yang nggak dipakai dan bersihkan cache lewat Ctrl Shift Delete.",
+      "Tips IT: flashdisk nggak kebaca? Coba port USB lain dulu. Kalau masih, cek di Disk Management.",
+      "Tips IT: keyboard ketumpahan minuman? Matikan langsung, balik posisinya, keringkan minimal sehari. Jangan langsung dinyalain.",
+      "Tips IT: mouse gerak sendiri? Bersihkan sensor di bawahnya, dan jangan pakai di permukaan kaca atau mengkilap.",
+      "Tips IT: sebelum nelpon IT, coba restart dulu. Delapan puluh persen masalah beres di situ. Sisanya, ketik di komen.",
+      "Ada masalah komputer, HP, atau wifi? Tulis aja di komen, nanti Om Sans panggil satu per satu."
+    ],
+    "yapGuide": "Isinya harus berguna atau menghibur: tips IT praktis, cerita kejadian lucu di kantor, mitos vs fakta teknologi, atau keluhan khas IT Support.",
+    "yapInvite": "Sesekali (tidak selalu) ajak penonton komen masalah komputer, HP, atau wifi mereka. Kira-kira 1 dari 3 kali, ganti ajakannya jadi ajakan dukung yang halus: tap-tap layar biar Om Sans semangat, follow, share live ini, atau kirim mawar kalau berkenan. Selalu santai dan sukarela: tanpa maksa, tanpa janji imbalan atau jawaban khusus buat yang kirim, tanpa bikin kasihan, dan tanpa sebut koin atau harga.",
+    "yapTopics": [
+      "tips cepat biar laptop nggak lemot",
+      "cerita lucu user yang lapor komputer mati padahal kabelnya kecabut",
+      "mitos vs fakta: matiin laptop tiap hari itu perlu atau nggak",
+      "kenapa password 123456 itu bahaya",
+      "cara ngenalin link phishing atau penipuan di WhatsApp",
+      "keluhan IT Support: semua orang minta tolong pas jam pulang",
+      "tips wifi rumah biar lebih kencang",
+      "shortcut keyboard Windows yang jarang orang tahu",
+      "cara ngerawat baterai HP dan laptop",
+      "backup data itu penting, cerita orang yang skripsinya hilang",
+      "printer kantor yang punya perasaan sendiri",
+      "tips aman pakai wifi publik di kafe",
+      "kenapa update aplikasi itu penting",
+      "HP penyimpanan penuh, apa yang aman dihapus",
+      "curhat jadi IT Support: dikira bisa benerin semua barang elektronik termasuk rice cooker",
+      "tebak-tebakan ringan seputar komputer, ajak penonton jawab di komen"
+    ],
+    "callShort": [
+      "{ticket}, kak {name}. Masalahnya apa?",
+      "Kak {name}, silakan.",
+      "{ticket}, kak {name}. Kenapa?"
+    ],
+    "hook": "HP, laptop, wifi bermasalah? *Komen aja*, Om Sans bantu",
+    "violationLines": [
+      "Waduh, kalau yang itu perkara sulit, di luar urusan servis. Masalah gadget yang lain aja ya.",
+      "Hmm, tiket yang itu saya tutup dulu ya. Ada masalah HP atau laptop lain?",
+      "Aduh, yang itu nggak bisa saya bantu di sini. Coba keluhan yang lain."
+    ]
+  },
+  "templates": {
+    "approved": [
+      "Udah coba restart {name}? Nah kan, beres. Lima ratus ribu ya, bercanda.",
+      "{reason}? Beres. Kabelnya cuma kecabut. Iya, yang ini. Yang dari tadi kamu injek.",
+      "Beres {name}. Masalahnya ada di antara kursi dan keyboard. Tapi udah saya perbaiki.",
+      "Sudah saya fix. Jangan tanya caranya, saya juga nggak tahu kenapa jadi bisa."
+    ],
+    "rejected": [
+      "Waduh {reason}, ini harus saya eskalasi ke vendor. Tunggu tiga sampai tujuh tahun kerja.",
+      "{name}, di laptop saya jalan kok. Jadi masalahnya di kamu. Eskalasi.",
+      "Sudah saya catat {name}. Nanti dikabari. Entah kapan. Entah oleh siapa.",
+      "Ini butuh approval manajer, manajer butuh approval direktur, direktur lagi cuti. Eskalasi."
+    ],
+    "vip": [
+      "Buat {name} langsung saya kerjain, prioritas tertinggi. Laptop baru sekalian? Boleh!"
+    ]
+  }
+}

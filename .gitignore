@@ -1,0 +1,24 @@
+node_modules/
+
+# Rahasia
+.env
+.env.*
+!.env.example
+
+# Data live (berisi nama dan komentar penonton)
+data/
+config/learned.json
+config/badwords-learned.txt
+config/settings.json
+
+# Hasil generate
+public/tts/
+*.log
+
+# Audio tidak disertakan karena hak cipta, lihat README.md di tiap folder
+public/sfx/*
+public/battle/sfx/*
+public/runner/audio/*
+!public/sfx/README.md
+!public/battle/sfx/README.md
+!public/runner/audio/README.md

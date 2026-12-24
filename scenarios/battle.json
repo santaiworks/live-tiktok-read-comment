@@ -1,0 +1,38 @@
+{
+  "_info": "Skenario game: Battle Tim (ala Epic War). Antrian & NPC mati, overlay nampilin /battle/live.html. Penonton komen nama tim / A / B buat gabung, like & gift = serangan. Ubah angka & pasangan tim di scene.battle: lobbySec/roundSec/resultSec = durasi (detik), koLead = selisih poin buat KO (garis mentok ujung; tiap komen geser garis kira-kira 390 x comment / koLead piksel), giftCap = poin maksimal satu gift (biar nggak KO sekali kirim), superCoins = harga gift minimal buat serangan super, points = nilai komen/like/gift, giftTeam = gift yang timnya tetap, matchups = daftar pasangan per ronde (keys = kata di komen yang dianggap milih tim itu). commentary = komentator bersuara (suara = npc.voice): on false = diam; isi lobby/fight/superGift/gift/edge/lead/time30/time10/quiet/ko/win/draw dengan daftar kalimat buat ganti kalimat bawaan. Isian: {a} {b} {round} {name} {gift} {team} {leader} {trailer} {winner} {mvp}.",
+  "title": "BATTLE TIM",
+  "subtitle": "Komen nama tim / A / B buat gabung. Mawar = Tim A, TikTok = Tim B!",
+  "command": "!tim",
+  "ticketPrefix": "BT",
+  "alwaysApprove": true,
+  "npc": { "name": "Komentator", "role": "komentator battle", "voice": "id-ID-ArdiNeural" },
+  "verdicts": { "approved": "MASUK", "rejected": "OUT" },
+  "callLine": ["Kak {name}, sini."],
+  "persona": "Wasit battle tim yang heboh.",
+  "theme": { "accent": "#FFD34D", "bg": "#0d1020", "panel": "#191919" },
+  "templates": { "approved": ["Gas, kak {name}!"], "rejected": ["Aduh, kak {name}!"] },
+  "scene": {
+    "mode": "game",
+    "gameUrl": "/battle/live.html",
+    "battle": {
+      "lobbySec": 15,
+      "roundSec": 90,
+      "resultSec": 10,
+      "koLead": 500,
+      "superCoins": 30,
+      "points": { "comment": 30, "commentGapSec": 3, "likeEvery": 10, "like": 10, "giftMul": 60, "giftCap": 300 },
+      "giftTeam": { "Rose": "A", "TikTok": "B" },
+      "fighters": ["mrnc", "abah", "jaka", "nona", "dino", "ollie", "buldoz", "kurir", "robox", "bored"],
+      "stages": ["garage", "rooftop", "skatepark"],
+      "commentary": { "on": true },
+      "matchups": [
+        { "a": { "name": "MU", "color": "#DA291C", "keys": ["a", "mu", "1", "manchester", "united"] },
+          "b": { "name": "Arsenal", "color": "#1E4FA8", "keys": ["b", "arsenal", "2", "gunners"] } },
+        { "a": { "name": "Real Madrid", "color": "#F2F2F2", "keys": ["a", "madrid", "1"] },
+          "b": { "name": "Barcelona", "color": "#A50044", "keys": ["b", "barca", "barcelona", "2"] } },
+        { "a": { "name": "Liverpool", "color": "#C8102E", "keys": ["a", "liverpool", "1"] },
+          "b": { "name": "Chelsea", "color": "#034694", "keys": ["b", "chelsea", "2"] } }
+      ]
+    }
+  }
+}

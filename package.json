@@ -1,0 +1,20 @@
+{
+  "name": "santai-live-engine",
+  "version": "1.0.0",
+  "description": "TikTok Live queue simulation engine for santaiworks",
+  "scripts": {
+    "start": "node src/server.js",
+    "sim": "node src/server.js --sim"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "msedge-tts": "^2.1.1",
+    "three": "^0.187.0",
+    "tiktok-live-connector": "^2.6.0",
+    "ws": "^8.23.2"
+  }
+}

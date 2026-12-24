@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mrnc kasir</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1a1c; overflow: hidden; }
+  #game { position: absolute; left: 50%; top: 50%; width: 720px; height: 1280px; transform-origin: center; background: radial-gradient(ellipse at 50% 40%, #f3e4d8 0%, #ebd8ca 55%, #dcc6b6 100%); overflow: hidden; }
+  body.clean, body.clean #game { background: transparent; }
+  #stage { position: absolute; inset: 0; }
+</style>
+</head>
+<body>
+<div id="game"><div id="stage"></div></div>
+
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+<script type="module">
+  // Halaman tampil saja, tanpa tombol. Kontrol nanti dari admin lewat window.mrnc
+  // (act, mood, talk, look, busy, glow). ?clean = latar transparan untuk OBS.
+  import { createMrncChar } from './mrnc-char.js';
+  const q = new URLSearchParams(location.search);
+  if (q.has('clean')) document.body.classList.add('clean');
+
+  const game = document.querySelector('#game');
+  const fit = () => { game.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 720, innerHeight / 1280)})`; };
+  addEventListener('resize', fit); fit();
+
+  const c = window.mrnc = createMrncChar(document.querySelector('#stage'), { zoom: +q.get('zoom') || 1 });
+  // uji: ?act=inspect&adv=1.2 menahan satu pose (dipakai untuk screenshot)
+  if (q.has('act')) { c.act(q.get('act'), 999); if (q.has('adv')) c.advance(+q.get('adv')); }
+</script>
+</body>
+</html>

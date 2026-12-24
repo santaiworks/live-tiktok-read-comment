@@ -1,0 +1,32 @@
+/* An enamel frame around the catch portrait. */
+#prize{
+ --foil:#ffce64;
+ position:absolute;z-index:5;left:16cqw;top:28cqw;width:68cqw;
+ color:ivory;padding:1.05cqw;border-radius:5cqw;
+ background:linear-gradient(125deg,#fff9d9,var(--foil) 20%,#67472e 37%,var(--foil) 48%,white 68%,var(--foil) 73%,#76532b);
+ box-shadow:0 3cqw 8cqw #001d28ad,0 0 0 .35cqw #132929;
+ text-shadow:none;pointer-events:none;
+}
+#prize[hidden]{display:none}
+#prize.rare{box-shadow:0 3cqw 8cqw #001d28bd,0 0 4cqw color-mix(in srgb,var(--foil) 65%,transparent)}
+#prize .inside{background:linear-gradient(150deg,#163d43,#061d2b 60%,#153639);border-radius:4cqw;overflow:hidden;position:relative}
+#prize .inside:after{content:"";position:absolute;inset:0;transform:translateX(-120%);background:linear-gradient(112deg,transparent 30%,#fff2 45%,#fff5 49%,transparent 62%);animation:glint 1s .34s ease-out both}
+@keyframes glint{to{transform:translateX(120%)}}
+#prize .cap,#prize .stats,#prize .owner{display:flex;align-items:center;justify-content:space-between;gap:1.5cqw;padding:2.4cqw 3cqw}
+#prize .cap{height:14cqw}
+#prize .stamp{font:800 2.2cqw "Segoe UI";letter-spacing:.28cqw;color:var(--foil)}
+#species{font:900 4.75cqw/1.16 "Segoe UI";letter-spacing:-.14cqw}
+#grade{font:1000 italic 5.4cqw/1.2 "Segoe UI";color:#122832;background:linear-gradient(140deg,white,var(--foil) 54%);min-width:10cqw;text-align:center;border-radius:1.5cqw;padding:.7cqw 1.65cqw;letter-spacing:-.25cqw}
+#prize .art{position:relative;height:32cqw;margin:0 2cqw;border-radius:2.4cqw;overflow:hidden;border:1px solid var(--foil);background:#103b4a}
+#portrait{display:block;position:static;width:100%;height:100%}
+#prize .stats{padding:2cqw 3cqw 2.6cqw;align-items:flex-end}
+#prize small{display:block;color:#a3cfcf;font-size:2.1cqw;letter-spacing:.26cqw;line-height:1.55}
+#prize .stats strong{font-size:3.2cqw;display:block;line-height:1.3}
+#prize #mass{font-size:4.5cqw;line-height:1;color:var(--foil);letter-spacing:-.13cqw}
+#prize .owner{padding:1.8cqw 3cqw;background:#02172188;border-top:1px solid #ffffff26}
+#owner{font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prize .owner small{color:var(--foil)}
+main.reward #labels,main.reward #rare,main.reward #news{visibility:hidden}
+main.reward>canvas{opacity:.55}
+main>canvas{transition:opacity .25s}
+@media(prefers-reduced-motion:reduce){#prize .inside:after{animation:none}}

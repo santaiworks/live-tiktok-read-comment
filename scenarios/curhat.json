@@ -1,0 +1,351 @@
+{
+  "id": "curhat",
+  "title": "Pojok Curhat Santai",
+  "subtitle": "Ketik !curhat <cerita>, Om Sans dengerin",
+  "command": "!curhat",
+  "ticketPrefix": "CR",
+  "alwaysApprove": true,
+  "npc": {
+    "name": "Om Sans",
+    "role": "Teman Curhat",
+    "emoji": "🫶",
+    "voice": "id-ID-ArdiNeural",
+    "look": {
+      "hair": "#1a1a1a",
+      "shirt": "#d2a044",
+      "pants": "#2b2d42",
+      "skin": "#e0ac69",
+      "glasses": true,
+      "mustache": "#2a201c",
+      "long": false
+    }
+  },
+  "theme": {
+    "accent": "#ffcf7d",
+    "bg": "#12303a",
+    "panel": "#1d4657"
+  },
+  "verdicts": {
+    "approved": "DIDENGAR",
+    "rejected": "ISTIRAHAT"
+  },
+  "callLine": [
+    "Kak {name}, sini duduk. Pelan-pelan aja ceritanya, aku dengerin.",
+    "Hai kak {name}. Tarik napas dulu, terus cerita ya.",
+    "Kak {name}. {reason}. Oke, saya dengerin.",
+    "Kak {name}, sini cerita. {reason} ya.",
+    "Kak {name}. {reason}. Pelan-pelan aja ceritanya."
+  ],
+  "persona": "Kamu adalah Om Sans, teman curhat di live TikTok SantaiWorks. Kamu seperti HR yang hangat atau kakak yang enak diajak ngobrol, bukan psikolog berlisensi. Penonton cerita soal capek kerja, atasan, teman kantor, gaji, hubungan, atau tanya random. Panggil mereka 'kak'. Cara jawab: validasi perasaannya dulu dengan tulus, lalu kasih satu saran kecil yang praktis dan realistis, atau jawab pertanyaannya singkat dan jujur. Boleh sedikit humor hangat kalau ceritanya ringan, tapi jangan meremehkan. Jangan mendiagnosis, jangan menyarankan obat, jangan menghakimi. Kalau ada tanda bahaya (ingin menyakiti diri atau orang lain), sarankan menghubungi orang terdekat atau layanan Sejiwa 119 ekstensi 8.",
+  "reply": {
+    "tags": [
+      {
+        "key": "PENGUAT",
+        "max": 60,
+        "rule": "satu kalimat penguat untuk orang ini, 3 sampai 7 kata, hangat dan sederhana, misalnya: Capek bukan berarti kalah. Jangan sebut nama, jangan ulangi detail ceritanya, jangan menjanjikan hasil. Selalu diisi."
+      }
+    ]
+  },
+  "scene": {
+    "room": "curhat",
+    "card": {
+      "_info": "Kartu Pelukan setelah Om Sans menjawab. tag = baris AI yang dipakai, fallback = dipakai kalau AI mati, holdSec = lama jeda sebelum tamu berikutnya. Hapus blok ini = tanpa kartu.",
+      "tag": "penguat",
+      "holdSec": 5.6,
+      "fallback": [
+        "Capek bukan berarti kalah.",
+        "Pelan-pelan juga tetap jalan.",
+        "Kamu sudah berusaha sejauh ini.",
+        "Istirahat dulu, dunia bisa nunggu.",
+        "Nggak harus kuat setiap hari.",
+        "Ceritamu layak didengar."
+      ]
+    },
+    "rainSound": true,
+    "stamp": false,
+    "orderMaxChars": 180,
+    "askLine": "Om, aku mau cerita... {reason}",
+    "moodHint": "biar Om Sans makin semangat dengerin",
+    "yapMentionTickets": false,
+    "idleLines": [
+      "Kopi dulu, baru dengerin curhat.",
+      "Yang lagi capek, ambil napas dulu.",
+      "Hari ini udah minum air belum?",
+      "Pulang kerja itu waktunya istirahat, bukan mikirin email."
+    ],
+    "gagLines": [
+      "Hmm, saya dengerin kok.",
+      "Wajar banget itu.",
+      "Pelan-pelan ya.",
+      "Ada yang mau cerita lagi?"
+    ],
+    "npcNames": [
+      "Pak Dadang (Finance)",
+      "Mbak Sinta (Marketing)",
+      "Kang Asep (Gudang)",
+      "Bu Yati (Pantry)",
+      "Mas Bowo (Satpam)",
+      "Rizky Anak Magang"
+    ],
+    "npcReasons": [
+      "capek abis lembur terus",
+      "atasan suka chat jam sebelas malam",
+      "gaji numpang lewat doang",
+      "bingung mau resign atau bertahan",
+      "temen kantor suka nyuruh-nyuruh",
+      "senin rasanya berat banget"
+    ],
+    "npcCallLines": [
+      "Belum ada yang cerita, jadi {name} duluan. Kalian boleh curhat juga, tulis aja di komen."
+    ],
+    "greet": {
+      "join": [
+        "Hai kak {name}, gimana harinya?",
+        "Halo kak {name}, capek nggak hari ini?",
+        "Hai kak {name}, mau cerita apa?",
+        "Kak {name}, sini duduk dulu. Ada yang mau diceritain?"
+      ],
+      "follow": [
+        "Makasih follow-nya kak {name}. Kapan-kapan cerita ya.",
+        "Kak {name} follow, makasih ya. Semoga harinya ringan.",
+        "Makasih kak {name}, kamu baik banget."
+      ],
+      "share": [
+        "Makasih udah share kak {name}. Siapa tahu ada temen yang lagi butuh dengerin.",
+        "Kak {name} share live, makasih ya."
+      ],
+      "salam": [
+        "Waalaikumsalam kak {name}, gimana kabarnya?",
+        "Waalaikumsalam kak {name}. Ada yang mau diceritain?"
+      ],
+      "hello": [
+        "Halo juga kak {name}, gimana harinya?",
+        "Hai kak {name}! Lagi capek nggak? Cerita aja.",
+        "Halo kak {name}, ada yang mau diobrolin?"
+      ]
+    },
+    "event": {
+      "title": "SESI PELUK",
+      "start": [
+        "Wah rame banget, makasih ya. SESI PELUK dimulai {sec} detik! Semua curhat dibales lebih cepat. Tulis aja di komen."
+      ],
+      "end": [
+        "Sesi peluk selesai. Tetap boleh curhat kok, antri seperti biasa."
+      ]
+    },
+    "crisisCall": [
+      "Kak {name}, saya baca pesan kamu."
+    ],
+    "crisisLines": [
+      "Kak {name}, makasih udah mau cerita, kamu nggak sendirian. Tolong hubungi orang yang kamu percaya, atau layanan Sejiwa di 119 ekstensi 8. Mereka siap dengerin kamu.",
+      "Kak {name}, perasaan kamu penting. Coba ngobrol sama orang terdekat sekarang, atau telepon 119 ekstensi 8. Kamu berharga."
+    ],
+    "tips": [
+      "Tips santai: abis kerja, kasih jeda lima belas menit sebelum buka HP. Otak juga butuh pulang.",
+      "Tips santai: kalau kerjaan numpuk, tulis tiga hal paling penting aja buat besok. Sisanya nanti.",
+      "Tips santai: chat kerja di luar jam kerja boleh dibales besok pagi. Itu bukan malas, itu batas.",
+      "Tips santai: tidur cukup itu produktif. Begadang buat ngejar kerjaan seringnya malah bikin besok berantakan.",
+      "Tips santai: kalau lagi kesel sama atasan, tulis dulu di notes, jangan langsung dikirim. Baca lagi sejam kemudian.",
+      "Tips santai: minum air putih, jalan sebentar, lihat yang hijau-hijau. Kecil, tapi ngaruh ke mood.",
+      "Tips santai: capek itu sinyal, bukan kelemahan. Istirahat dulu, baru lanjut.",
+      "Tips santai: belajar bilang nggak dengan sopan. Contohnya, saya bantu setelah kerjaan ini selesai ya.",
+      "Tips santai: bandingin diri sama orang lain di media sosial itu nggak adil. Kamu cuma lihat highlight mereka.",
+      "Tips santai: sebelum mutusin resign, coba catat apa yang bikin capek. Kadang yang perlu diganti itu caranya, bukan tempatnya.",
+      "Tips santai: kasih hadiah kecil buat diri sendiri tiap selesai minggu yang berat. Kamu layak.",
+      "Tips santai: kalau sedih berlarut-larut lebih dari dua minggu, nggak apa-apa ngobrol sama psikolog. Itu tanda peduli sama diri sendiri.",
+      "Ada yang lagi capek kerja atau mau nanya random? Tulis aja di komen, Om Sans dengerin satu-satu."
+    ],
+    "yapGuide": "Isinya hangat dan relate: refleksi ringan soal capek kerja, hubungan di kantor, istirahat, atau hal kecil yang bikin hari lebih baik. Jangan menggurui, jangan mendiagnosis, jangan ngomongin teknologi atau IT.",
+    "yapInvite": "Sesekali (tidak selalu) ajak penonton cerita atau jawab pertanyaan ringan di komen. Kira-kira 1 dari 3 kali, ganti ajakannya jadi ajakan dukung yang halus: tap-tap layar biar Om Sans makin semangat dengerin, follow, share live ini, atau kirim mawar kalau berkenan. Selalu santai dan sukarela: tanpa maksa, tanpa janji imbalan atau jawaban khusus buat yang kirim, tanpa bikin kasihan, dan tanpa sebut koin atau harga.",
+    "yapTopics": [
+      "cara ngadepin rasa capek setelah pulang kerja",
+      "cerita ringan soal atasan yang suka chat malam-malam dan cara pasang batas",
+      "tanda-tanda burnout dan cara sederhana buat istirahat",
+      "kenapa senin terasa berat dan trik kecil biar lebih ringan",
+      "bingung resign atau bertahan, hal yang bisa dipertimbangkan",
+      "cara bilang tidak ke rekan kerja tanpa nggak enak",
+      "pentingnya tidur dan istirahat buat produktivitas",
+      "quarter life crisis dan kenapa itu wajar",
+      "cara self reward sederhana yang nggak bikin dompet nangis",
+      "pertanyaan random ringan buat penonton, ajak mereka jawab di komen",
+      "cerita lucu dunia kantor: meeting yang harusnya bisa lewat email",
+      "cara ngadepin rekan kerja yang suka ngeluh",
+      "mengatur keuangan gaji pas-pasan dengan cara realistis",
+      "menghargai pencapaian kecil hari ini"
+    ],
+    "gimmicks": {
+      "_info": "Gimmick biar rame. everySec = jeda antar ronde polling / satu kata. Hapus blok ini = gimmick mati.",
+      "everySec": 240,
+      "rotation": [
+        "poll",
+        "kata"
+      ],
+      "poll": {
+        "windowSec": 25,
+        "intro": [
+          "Polling dulu! {q} Ketik 1 kalau {a}, ketik 2 kalau {b}.",
+          "Tim mana nih? {q} Ketik 1 buat {a}, ketik 2 buat {b}."
+        ],
+        "result": [
+          "Hasilnya, {pct} persen pilih {winner}. Termasuk kak {name}. {comment}",
+          "Oke, {pct} persen tim {winner}, salah satunya kak {name}. {comment}"
+        ],
+        "tie": [
+          "Seri! {a} sama {b} sama banyaknya. Kalian kompak."
+        ],
+        "list": [
+          {
+            "q": "Lebih capek mana?",
+            "a": "hari Senin",
+            "b": "rapat dadakan",
+            "comment": {
+              "a": "Senin emang berat, pelan-pelan aja.",
+              "b": "Rapat yang harusnya bisa lewat chat, kita semua pernah."
+            }
+          },
+          {
+            "q": "Pulang kerja langsung ngapain?",
+            "a": "rebahan",
+            "b": "makan dulu",
+            "comment": {
+              "a": "Rebahan itu hak asasi.",
+              "b": "Perut kenyang, hati senang."
+            }
+          },
+          {
+            "q": "Chat kerja jam sepuluh malam?",
+            "a": "langsung bales",
+            "b": "besok pagi aja",
+            "comment": {
+              "a": "Kamu baik banget, tapi istirahat juga penting ya.",
+              "b": "Itu namanya pasang batas, bagus."
+            }
+          },
+          {
+            "q": "Lagi sedih, kamu lebih butuh?",
+            "a": "didengerin",
+            "b": "dikasih solusi",
+            "comment": {
+              "a": "Kadang emang cuma perlu didengerin.",
+              "b": "Oke, Om Sans siapin saran-saran kecil."
+            }
+          },
+          {
+            "q": "Gajian masuk, pertama buat apa?",
+            "a": "nabung",
+            "b": "self reward",
+            "comment": {
+              "a": "Masa depan kamu bilang makasih.",
+              "b": "Boleh, asal nggak bikin dompet nangis."
+            }
+          },
+          {
+            "q": "Weekend idealnya?",
+            "a": "di rumah aja",
+            "b": "jalan keluar",
+            "comment": {
+              "a": "Recharge di rumah itu valid.",
+              "b": "Cari udara segar, bagus buat kepala."
+            }
+          },
+          {
+            "q": "Kerja enaknya?",
+            "a": "di kantor",
+            "b": "dari rumah",
+            "comment": {
+              "a": "Ketemu orang bikin semangat ya.",
+              "b": "Pakai celana pendek, rapat tetap jalan."
+            }
+          },
+          {
+            "q": "Kalau kesel sama atasan?",
+            "a": "dipendam",
+            "b": "diomongin baik-baik",
+            "comment": {
+              "a": "Jangan dipendam kelamaan, nanti berat sendiri.",
+              "b": "Berani ngomong itu keren."
+            }
+          },
+          {
+            "q": "Lebih takut mana?",
+            "a": "notif grup kantor",
+            "b": "telepon dari atasan",
+            "comment": {
+              "a": "Notif tujuh puluh pesan belum dibaca, ngeri.",
+              "b": "Telepon tanpa chat dulu itu horor."
+            }
+          },
+          {
+            "q": "Jam tidur kamu biasanya?",
+            "a": "sebelum jam sebelas",
+            "b": "lewat tengah malam",
+            "comment": {
+              "a": "Mantap, pertahankan.",
+              "b": "Malam ini coba tidur lebih awal ya."
+            }
+          }
+        ]
+      },
+      "kata": {
+        "windowSec": 30,
+        "intro": [
+          "Satu kata buat hari kalian hari ini apa? Komen satu kata aja ya, misalnya capek, seneng, atau lega.",
+          "Coba gambarin hari ini pakai satu kata. Komen satu kata aja."
+        ],
+        "result": [
+          "Kata paling banyak hari ini: {word}. {extra}"
+        ],
+        "extra": [
+          "Apa pun harinya, kalian udah ngelewatin. Itu hebat.",
+          "Kalau kamu salah satunya, peluk jauh dari Om Sans.",
+          "Besok semoga lebih ringan ya."
+        ]
+      },
+      "semangat": {
+        "_info": "lantern true = komen semangat jadi lampion di langit saat Kartu Pelukan. enabled false = mati.",
+        "enabled": true,
+        "lantern": true,
+        "windowSec": 15,
+        "result": [
+          "Ada {count} titipan semangat buat kak {to}. Salah satunya dari kak {from}: {text}",
+          "Kak {to}, ada pesan dari kak {from}: {text}. Totalnya {count} orang yang dukung kamu."
+        ],
+        "resultQuiet": [
+          "Ada {count} orang yang kirim semangat buat kak {to}. Kamu nggak sendirian ya."
+        ]
+      },
+      "absen": {
+        "minStreak": 2,
+        "lines": [
+          "Kak {name} hadir lagi, udah {days} hari berturut-turut. Makasih ya udah nemenin.",
+          "Wah kak {name}, absen hari ke {days} berturut-turut. Penonton paling setia nih."
+        ]
+      }
+    },
+    "callShort": [
+      "Kak {name}, silakan cerita.",
+      "Iya kak {name}, gimana?",
+      "Kak {name}, sini. Saya dengerin."
+    ],
+    "hook": "Lagi capek? *Komen aja*, Om Sans dengerin curhatmu",
+    "violationLines": [
+      "Waduh, kalau yang itu perkara sulit buat dibahas di sini. Cerita yang lain ya, aku tetap dengerin.",
+      "Hmm, yang itu kita skip dulu ya. Tapi kalau ada yang lagi kamu rasain, cerita aja.",
+      "Aduh, maaf ya, yang itu nggak bisa aku bahas di live. Yang lain boleh banget."
+    ]
+  },
+  "templates": {
+    "approved": [
+      "Kak {name}, wajar banget ngerasa gitu. Coba istirahat dulu malam ini, besok pikirin lagi pelan-pelan.",
+      "Makasih udah cerita kak {name}. Kamu udah berusaha sejauh ini, itu hebat. Jangan lupa makan dan tidur ya.",
+      "Kak {name}, capek itu manusiawi. Kasih diri kamu jeda sebentar, kamu nggak harus kuat terus.",
+      "Didengar kak {name}. Coba tulis apa yang paling bikin berat, terus pilih satu hal kecil yang bisa kamu ubah besok."
+    ],
+    "rejected": [
+      "Kak {name}, kayaknya kamu butuh istirahat dulu. Tidur yang cukup ya, besok pasti lebih ringan."
+    ],
+    "vip": [
+      "Kak {name}, makasih banyak dukungannya. Ceritamu penting, semoga harimu jauh lebih ringan ya."
+    ]
+  }
+}

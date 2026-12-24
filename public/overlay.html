@@ -1,0 +1,3143 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Santai Live Overlay</title>
+<link rel="icon" href="data:," />
+<meta name="referrer" content="no-referrer" /><!-- foto profil TikTok (CDN) kadang nolak kalau ada referrer -->
+
+<style>
+  :root { --accent: #ff7a59; --bg: #1d2333; --panel: #2a3247; --text: #f4f6fb; --muted: #9aa4bd; --ok: #3ecf8e; --no: #ff5d6c; --gold: #ffd166; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "Nunito", system-ui, sans-serif; font-weight: 700; color: var(--text); background: var(--bg);
+    overflow: hidden;
+    font-size: clamp(13px, 2vh, 40px);
+  }
+  body.transparent { background: transparent; }
+  header h1 { font-size: 1.35em; letter-spacing: -.02em; line-height: 1.15; }
+  header p { color: var(--muted); margin-top: .15em; font-size: .78em; }
+  header code { background: var(--accent); color: #111; padding: .05em .4em; border-radius: .3em; }
+  .stats { display: flex; gap: 1em; margin-top: .3em; font-size: .7em; color: var(--muted); }
+  .stats b { color: var(--text); }
+
+  /* ---------- panggung 3D ---------- */
+  /* scene 3D full layar; panel info menumpuk di atas & bawahnya */
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #dfe6ee; }
+  .stage.vip::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 .35em var(--gold), inset 0 0 3em #ffd16688; }
+  .panel { font-size: .82em; } /* semua kartu info (antrian, statistik, dialog, dll) dikecilin biar layar lega */
+  .panel { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; gap: .6em; pointer-events: none; }
+  /* tanpa pita gelap: info berupa kartu yang ngambang di atas scene */
+  .panel.top { top: 0; padding: 2.5vh 3vw 0; gap: .5em; }
+  .panel.bottom { bottom: 0; padding: 0 3vw 14vh; gap: .45em; }
+  .card { background: color-mix(in srgb, var(--bg) 88%, transparent); border-radius: .8em; padding: .45em .7em; box-shadow: 0 .25em .9em #0003; border: .1em solid #ffffff14; }
+  /* ---------- papan top spender / top like ---------- */
+  .boards { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; }
+  .boards.one { grid-template-columns: 1fr; }
+  .lb h3 { font-size: .62em; letter-spacing: .08em; color: var(--muted); margin-bottom: .2em; }
+  .lb.spend h3 { color: var(--gold); } .lb.like h3 { color: #ff8fb1; }
+  .lb ol { list-style: none; font-size: .68em; }
+  .lb li { display: flex; gap: .4em; align-items: baseline; line-height: 1.45; }
+  .lb li .nm { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lb li b { font-size: .9em; }
+  .lb.spend li b { color: var(--gold); } .lb.like li b { color: #ff8fb1; }
+  #scene { width: 100%; height: 100%; display: block; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  .tag { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: .68em; background: #1d2333e0; color: #fff; padding: .1em .5em; border-radius: 1em; border: .12em solid #fff; }
+  .tag.vip { border-color: var(--gold); color: var(--gold); }
+  .tag.small { font-size: .55em; border-width: .1em; opacity: .9; }
+  .bub { position: absolute; max-width: 50%; width: max-content; background: #fff; color: #111; font-size: .68em; padding: .4em .65em; border-radius: .8em; box-shadow: 0 .2em .5em #0004; transform: translate(-50%, -100%); opacity: 0; transition: opacity .2s; }
+  .bub.show { opacity: 1; }
+  .bub::after { content: ''; position: absolute; bottom: -.7em; left: 50%; margin-left: -.4em; border: .4em solid transparent; border-top-color: #fff; }
+  .bub.think { background: #e8ecff; font-style: italic; }
+  .bub.think::after { border-top-color: #e8ecff; }
+  .sfx { position: absolute; transform: translate(-50%, -100%); font-size: .85em; font-weight: 900; color: #fff; text-shadow: .08em .08em 0 #000, -.08em -.08em 0 #000, .08em -.08em 0 #000, -.08em .08em 0 #000; animation: sfx 1.3s ease-out forwards; white-space: nowrap; }
+  .sfx.big { font-size: 1.6em; color: var(--gold); }
+  .stamp { position: absolute; left: 50%; top: 43%; font-weight: 900; font-size: 2em; padding: .1em .45em; border: .22em solid; border-radius: .2em; background: #ffffffcc; transform: translateX(-50%) rotate(-12deg) scale(0); opacity: 0; letter-spacing: .05em; }
+  .stamp.show { animation: stamp .3s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .stamp.ok { color: var(--ok); } .stamp.no { color: var(--no); }
+
+  /* ---------- balon omongan HRD (di dalam scene) ---------- */
+  /* ---------- bar dialog di bawah (gantinya balon melayang) ---------- */
+  .dialog { display: grid; }
+  .dialog > * { grid-area: 1 / 1; }
+  .say { display: none; background: color-mix(in srgb, var(--bg) 94%, transparent); color: var(--text); font-size: .86em; line-height: 1.35; padding: .55em .9em; border-radius: .9em; border: .14em solid var(--accent); box-shadow: 0 .3em 1em #0005; animation: pop .25s ease; }
+  .say.show { display: block; }
+  .say .nm { color: var(--accent); font-weight: 800; margin-right: .35em; }
+  .say .nm::after { content: '•'; margin-left: .45em; color: var(--muted); }
+  .say.show ~ .hud { visibility: hidden; }
+  .say.tip { border-color: var(--gold); }
+  .say.ask { border-color: #7fd8ff; } .say.ask .nm { color: #7fd8ff; }
+  .say.tip .nm { color: var(--gold); }
+  /* ---------- bar statistik + legenda gift ---------- */
+  .statbar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: .5em .3em .5em .5em; }
+  .statbar .ic { font-size: 1.6em; }
+  .statbar .st small { font-size: .62em !important; color: var(--text) !important; font-weight: 700; }
+  .statbar .st b { font-size: 1.5em !important; font-weight: 900; }
+  [hidden] { display: none !important; }
+  .statbar .q b { color: #7fd8ff; } .statbar .d b { color: #ffd166; }
+  .statbar .brand { height: 2.1em; width: auto; background: #fff; border-radius: .5em; padding: .2em .35em; box-sizing: content-box; }
+  .statbar .brand + div { border-left: 0; }
+  .statbar > div { display: flex; align-items: center; gap: .4em; padding: 0 .5em; border-left: .08em solid #ffffff1f; }
+  .statbar > div:first-child { border-left: 0; }
+  .statbar .ic { font-size: 1.15em; }
+  .statbar .st small { display: block; font-size: .55em; color: var(--muted); line-height: 1.1; }
+  .statbar .st b { display: block; font-size: 1.05em; line-height: 1.1; }
+  .tiers { display: flex; padding: .3em .2em; }
+  .tiers > div { flex: 1; text-align: center; border-left: .08em solid #ffffff1f; padding: 0 .2em; line-height: 1.15; min-width: 0; }
+  .tiers > div:first-child { border-left: 0; }
+  .tiers .c { display: block; font-size: .66em; font-weight: 900; color: var(--gold); white-space: nowrap; }
+  .tiers > div:nth-child(7n+1) .c { color: #7fd8ff; } .tiers > div:nth-child(7n+2) .c { color: #ffd166; }
+  .tiers > div:nth-child(7n+3) .c { color: #3ecf8e; } .tiers > div:nth-child(7n+4) .c { color: #ffa3d1; }
+  .tiers > div:nth-child(7n+5) .c { color: #ff9f68; } .tiers > div:nth-child(7n+6) .c { color: #f6e05e; }
+  .tiers > div:nth-child(7n+7) .c { color: #5eead4; }
+  .tiers .l { font-weight: 700; }
+  .tiers .l { display: block; font-size: .55em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* daftar gift di samping kanan (pengganti bar gift bawah) */
+  /* kolom kiri (top gift) & kanan (top like + daftar gift), kartu agak transparan */
+  .side { position: absolute; top: 9.5vh; width: 36vw; display: flex; flex-direction: column; gap: .45em; pointer-events: none; font-size: .82em; z-index: 5; }
+  .side.left { left: 2.5vw; } .side.right { right: 2.5vw; }
+  .side.left .gmenu { width: 30vw; align-self: flex-start; } /* daftar gift di kiri: ramping biar nggak nutup NPC */
+  .side .card { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+  .brandrow .brand { height: 2.4em; width: auto; background: #fff; border-radius: .5em; padding: .2em .35em; box-sizing: content-box; display: block; }
+  .lbc { padding: .45em .6em; }
+  .lbc[hidden] { display: none; }
+  .lbc h3 { font-size: .62em; letter-spacing: .1em; margin: 0 0 .2em; }
+  .lbc.spend h3 { color: var(--gold); } .lbc.like h3 { color: #ff8fb1; }
+  .lbc .r { display: flex; align-items: center; gap: .35em; font-size: .72em; font-weight: 700; line-height: 1.4; color: var(--text); }
+  .lbc .r i { font-style: normal; width: 1.2em; text-align: center; flex: none; }
+  .lbc .r .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lbc .r b { color: var(--gold); flex: none; } .lbc.like .r b { color: #ff8fb1; }
+  .lbc .empty { font-size: .6em; color: var(--muted); font-style: italic; line-height: 1.3; }
+  .gmenu { font-size: 1em; padding: .5em .55em; display: flex; flex-direction: column; gap: .3em; border: .12em solid color-mix(in srgb, var(--accent) 70%, transparent); }
+  .gmenu[hidden] { display: none; }
+  #gmenuList { display: flex; flex-direction: column; }
+  .gmenu h3 { font-size: .62em; letter-spacing: .1em; color: var(--accent); margin: 0 0 .15em .2em; }
+  /* per baris: ikon | keterangan, di bawahnya label kecil (pil) */
+  .gmenu .row { display: grid; grid-template-columns: 1.35em 1fr; align-items: center; gap: .32em; padding: .25em 0; }
+  .gmenu .row + .row { border-top: .06em solid #ffffff1a; }
+  .gmenu .ic { width: 1.35em; height: 1.35em; display: grid; place-items: center; font-size: .8em; border-radius: .4em; background: #ffffff14; }
+  .gmenu .tx { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .12em; }
+  .gmenu .t { min-width: 0; font-size: .6em; font-weight: 800; line-height: 1.15; color: var(--text); }
+  .gmenu .s { font-size: .5em; font-weight: 800; color: var(--gold); white-space: nowrap; padding: .12em .4em; border-radius: 1em; background: color-mix(in srgb, var(--gold) 16%, transparent); }
+  /* hook besar di atas: dibaca orang yang baru scroll lewat dalam 1-2 detik */
+  .hook { align-self: center; max-width: 92%; text-align: center; font-size: 1.35em; font-weight: 900; line-height: 1.15; letter-spacing: .01em;
+    color: #111; background: var(--gold); padding: .3em .8em; border-radius: .6em; box-shadow: 0 .25em .9em #0005; border: .12em solid #fff;
+    animation: hookPulse 2.4s ease-in-out infinite; }
+  .hook b { color: #b3261e; }
+  @keyframes hookPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .howto { align-self: center; font-size: .68em; color: var(--muted); background: color-mix(in srgb, var(--bg) 80%, transparent); padding: .2em .8em; border-radius: 1em; }
+  .howto code { background: var(--accent); color: #111; padding: 0 .4em; border-radius: .3em; font-weight: 800; }
+  .ticker { display: flex; flex-direction: column; gap: .15em; padding: .3em .7em; font-size: .64em; }
+  .statbar .ticker { display: flex; flex-direction: column; align-items: stretch; font-size: .72em; padding: .1em .2em .1em .6em; }
+  .ticker > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ticker .h { font-weight: 800; margin-right: .3em; }
+  .ticker .sp .h, .ticker .sp b { color: var(--gold); } .ticker .lk .h, .ticker .lk b { color: #ff8fb1; }
+  .ticker span + span::before { content: '·'; margin: 0 .4em; color: var(--muted); }
+  .ticker .empty { color: var(--muted); font-style: italic; }
+  .ticker .h + .empty::before { content: none; }
+  /* foto profil penonton di atas kepala */
+  .ava { position: absolute; width: 3.2em; height: 3.2em; border-radius: 50%; border: .18em solid #fff; box-shadow: 0 .2em .6em #0006; background: #ddd center / cover; transform: translate(-50%, calc(-100% - 1.6em)); display: none; }
+  .ava.show { display: block; }
+  .ava.vip { border-color: var(--gold); }
+  /* avatar kecil di atas kepala yang antri / penonton yang disapa (dibuat per orang) */
+  .ava.sm { width: 2.1em; height: 2.1em; border-width: .14em; transform: translate(-50%, calc(-100% - 1.3em)); }
+  .ava.guest { border-color: #7fd8ff; }
+  /* dukun: foto penonton "muncul" di dalam bola kristal waktu hasil ramalan dibacakan */
+  .orbface { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 50%; overflow: hidden; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.35); transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.2,.9,.25,1); display: none; }
+  .orbface.on { display: block; }
+  /* kartu khodam di bawah bola kristal (tag KHODAM dari AI) */
+  .orbcard { position: absolute; left: 0; top: 0; transform: translate(-50%, 0); opacity: 0; pointer-events: none; transition: opacity .35s ease; display: none; }
+  .orbcard.on { display: block; }
+  .orbcard.show { opacity: 1; }
+  .orbcard .grade { display: inline-block; margin-left: .5em; padding: .05em .5em; border-radius: .35em; background: linear-gradient(140deg, #fff, var(--foil) 54%); color: #1b1030; font: 1000 italic 1.25em/1.3 system-ui, sans-serif; letter-spacing: 0; }
+  .orbcard .grade[hidden] { display: none; }
+  .orbcard small { display: block; font: 800 .62em/1.2 system-ui, sans-serif; letter-spacing: .18em; color: #e8b84a; }
+  .orbcard b { display: block; font: 900 1.15em/1.2 system-ui, sans-serif; text-shadow: 0 0 .5em #c9a6ff; }
+  .orbcard em { display: block; font: 700 .6em/1.3 system-ui, sans-serif; font-style: normal; color: #cbb8ee; }
+  /* kartu foil bersama (dari kartu ikan Galatama): bingkai mengilap + kilau sekali lewat. Dipakai Ramalan & Curhat */
+  .foil { --foil: #ffce64; padding: .26em; border-radius: 1.05em; color: #fffdf2; text-align: center; box-shadow: 0 .6em 1.8em #0008, 0 0 1.4em color-mix(in srgb, var(--foil) 45%, transparent);
+    background: linear-gradient(125deg, #fff9d9, var(--foil) 20%, color-mix(in srgb, var(--foil) 45%, #2a1a12) 37%, var(--foil) 48%, #fff 68%, var(--foil) 73%, color-mix(in srgb, var(--foil) 50%, #2a1a12)); }
+  .foil .inside { position: relative; overflow: hidden; border-radius: .82em; padding: .6em .9em .65em; background: var(--card, linear-gradient(150deg, #2a1450, #160a2e 60%, #28134a)); }
+  .foil .inside::after { content: ""; position: absolute; inset: 0; transform: translateX(-120%); background: linear-gradient(112deg, transparent 30%, #fff2 45%, #fff5 49%, transparent 62%); }
+  .foil.glint .inside::after { animation: glint 1s .34s ease-out both; }
+  @keyframes glint { to { transform: translateX(120%); } }
+  @media (prefers-reduced-motion: reduce) { .foil.glint .inside::after { animation: none; } }
+  /* struk belanja warung (tag BARANG/HARGA/UTANG dari AI) */
+  .nota { position: absolute; right: 4%; top: 36%; width: 34%; padding: .6em .7em .9em; background: #fffdf4; color: #222; font: 700 .62em/1.45 "Courier New", monospace; box-shadow: .25em .35em 0 #0004; transform: translateY(-1.5em) rotate(3deg); opacity: 0; transition: opacity .35s ease, transform .5s cubic-bezier(.2,1.5,.4,1); pointer-events: none; -webkit-mask-image: linear-gradient(#000 0 calc(100% - .5em), transparent 0), radial-gradient(circle at .35em 100%, #0000 .3em, #000 .32em) bottom/.7em .55em repeat-x; mask-image: linear-gradient(#000 0 calc(100% - .5em), transparent 0), radial-gradient(circle at .35em 100%, #0000 .3em, #000 .32em) bottom/.7em .55em repeat-x; }
+  .nota.show { opacity: 1; transform: translateY(0) rotate(3deg); }
+  .nota h4 { margin: 0 0 .2em; text-align: center; font-size: 1.15em; letter-spacing: .08em; }
+  .nota hr { border: 0; border-top: .12em dashed #999; margin: .35em 0; }
+  .nota p { margin: 0; display: flex; justify-content: space-between; gap: .5em; }
+  .nota p span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nota .utang { margin-top: .4em; text-align: center; color: #c1121f; border: .15em solid #c1121f; transform: rotate(-4deg); padding: .1em; font-weight: 900; }
+  .orbface.show { opacity: .93; transform: translate(-50%, -50%) scale(1); }
+  .orbface i { position: absolute; inset: 8%; border-radius: 50%; background: #3a1a66 center / cover; filter: saturate(1.1) contrast(1.05) drop-shadow(0 0 .6em #c9a6ff); opacity: .88; -webkit-mask-image: radial-gradient(circle, #000 52%, #0000 71%); mask-image: radial-gradient(circle, #000 52%, #0000 71%); animation: orbfloat 3.2s ease-in-out infinite; display: grid; place-items: center; font: 900 3em/1 system-ui, sans-serif; font-style: normal; color: #f3e8ff; text-shadow: 0 0 .3em #b48cff; }
+  .orbface::before { content: ""; position: absolute; inset: -10%; z-index: 1; background: conic-gradient(from 0deg, #b48cff00, #c9a6ff66, #7b4dff00 30%, #ff9ad866, #b48cff00 60%, #9fd8ff55, #b48cff00); mix-blend-mode: screen; animation: orbspin 5s linear infinite; }
+  .orbface::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffffffb0 0, #fff0 18%), radial-gradient(circle, #9b6bff22 30%, #7b3fe0b0 68%, #2a0a55f5 100%); box-shadow: inset 0 0 1.2em #d9c2ff; }
+  @keyframes orbfloat { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.05) rotate(2deg); } }
+  @keyframes orbspin { to { transform: rotate(360deg); } }
+  body.orb #tags, body.orb #ava { visibility: hidden; }
+  .say .pic { display: inline-block; width: 1.5em; height: 1.5em; border-radius: 50%; vertical-align: -.35em; margin-right: .35em; background: #ffffff22 center / cover; border: .1em solid #7fd8ff; }
+  /* ruangan dukun: stempel jadi segel mistis */
+  body.room-dukun .stamp { background: #1a0f26dd; border-style: double; border-width: .3em; text-shadow: 0 0 .4em currentColor; }
+  body.room-dukun .stamp.ok { color: #ffd166; } body.room-dukun .stamp.no { color: #b9a3ff; }
+  body.room-dukun .flash { background: radial-gradient(circle, #b98cff66, transparent 70%); }
+  body.room-warung .stamp { background: #fffbe6ee; border-style: dashed; } body.room-warung .stamp.ok { color: #1f9d55; } body.room-warung .stamp.no { color: #d62828; }
+  body.room-detektif .stamp { background: #ffd60a; color: #111 !important; border-color: #111; border-width: .2em; border-radius: .15em; font-family: 'Arial Black', Impact, sans-serif; box-shadow: .18em .18em 0 #111; }
+  body.room-detektif .stamp.no { background: #ff3b1f; color: #fff !important; text-shadow: .06em .06em 0 #111; }
+  /* ---------- HUD: siapa yang lagi dilayani ---------- */
+  .hud { font-size: .72em; background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: 0 .25em .9em #0003; padding: .3em .65em; border-radius: .6em; border-left: .3em solid var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud b { color: var(--accent); }
+  .hud.idle { color: var(--muted); }
+  .tag.npc { border-style: dashed; border-color: #9aa4bd; color: #cfd5e3; }
+  .tag.guest { border-color: #7fd8ff; color: #7fd8ff; }
+  /* ---------- meteran mood HRD ---------- */
+  .mood { border: .1em solid #ffffff14; box-shadow: 0 .25em .9em #0003; display: flex; align-items: center; gap: .5em; background: color-mix(in srgb, var(--bg) 88%, transparent); padding: .3em .6em; border-radius: .7em; font-size: .7em; }
+  .mood .em { font-size: 1.5em; line-height: 1; }
+  .mood .col { flex: 1; min-width: 0; }
+  .mood .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #dfe4ef; }
+  .mood .bar { height: .7em; background: #ffffff22; border-radius: 1em; overflow: hidden; margin-top: .2em; }
+  .mood .bar i { display: block; height: 100%; width: 0; border-radius: 1em; background: linear-gradient(90deg, #ff5d6c, #ffd166, #3ecf8e); transition: width .4s; }
+  .mood.event { background: linear-gradient(90deg, #b8860bee, #ff7a59ee); box-shadow: 0 0 1.2em #ffd166aa; animation: pulse 1s ease-in-out infinite alternate; }
+  .mood.event .lbl { color: #fff; font-size: 1.15em; font-weight: 900; }
+  .mood.event .bar i { background: #fff; }
+
+  /* ---------- pop-up komentar: isi komen + antrean ke berapa ---------- */
+  /* di atas zona komentar TikTok (35% bawah) dan di kiri tombolnya (11% kanan) */
+  #comment { position: absolute; left: 3vw; right: 12vw; bottom: max(36vh, calc(var(--panel-h, 0px) + .5em)); z-index: 6; pointer-events: none; transition: opacity .25s; }
+  .orb #comment { opacity: 0; }
+  .cpop { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7em; padding: .55em .7em; font-size: min(.9em, 3.6vw);
+    background: color-mix(in srgb, var(--bg) 95%, transparent); color: var(--text); border-radius: 1em; box-shadow: 0 .25em .9em #0005; animation: cpopIn .32s cubic-bezier(.2, .9, .3, 1.2); }
+  .cpop.out { opacity: 0; transform: translateY(-.5em); transition: opacity .25s, transform .25s; }
+  .cpop .who { font-size: .82em; color: var(--accent); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .cpop .msg { line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .cpop .pos { text-align: center; line-height: 1.15; padding: .35em .7em; border-radius: .7em; background: var(--accent); color: #14181c; }
+  .cpop .pos b { display: block; font-size: 1.3em; font-weight: 900; white-space: nowrap; }
+  .cpop .pos small { font-size: .74em; white-space: nowrap; }
+  .cpop.vip .pos { background: var(--gold); }
+  .cpop .shop-photo { background: color-mix(in srgb, var(--accent) 35%, #14181c); box-shadow: none; }
+  @keyframes cpopIn { from { opacity: 0; transform: translateY(.8em) scale(.97); } }
+  @media (prefers-reduced-motion: reduce) { .cpop { animation: none; } }
+
+  /* ---------- gimmick: polling / satu kata / kirim semangat ---------- */
+  .gim { padding: .45em .7em; font-size: .78em; border-left: .3em solid var(--accent); animation: pop .3s ease; }
+  .gim[hidden] { display: none; }
+  .gim .hd { display: flex; justify-content: space-between; font-weight: 900; letter-spacing: .06em; color: var(--accent); font-size: .85em; }
+  .gim .hd span { color: var(--muted); font-weight: 700; }
+  .gim .q { margin: .2em 0 .3em; line-height: 1.3; }
+  .gim .q b { color: var(--accent); }
+  .gim code { background: var(--accent); color: #111; padding: 0 .35em; border-radius: .3em; font-weight: 800; }
+  .gim .opt { display: grid; grid-template-columns: 1.4em minmax(0, 1fr) 4.5em 1.8em; align-items: center; gap: .4em; margin-top: .2em; }
+  .gim .opt .k { background: var(--accent); color: #111; border-radius: .3em; text-align: center; font-weight: 900; }
+  .gim .opt .l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gim .opt .bar { height: .6em; background: #ffffff22; border-radius: 1em; overflow: hidden; }
+  .gim .opt .bar i { display: block; height: 100%; background: var(--accent); border-radius: 1em; transition: width .4s; }
+  .gim .opt b { text-align: right; }
+  .gim .words { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .25em; }
+  .gim .words span { background: #ffffff14; padding: .1em .5em; border-radius: .4em; }
+  .gim .words span:first-child { background: var(--accent); color: #111; font-weight: 800; font-size: 1.15em; }
+  .toasts { display: flex; flex-direction: column; gap: .4em; pointer-events: none; }
+  .toast { background: color-mix(in srgb, var(--bg) 92%, transparent); padding: .45em .8em; border-radius: .5em; animation: pop .3s ease, fade .5s ease 3.5s forwards; font-size: .85em; border-left: .3em solid var(--accent); }
+  .toast.medium { border-color: #7aa2ff; } .toast.big { border-color: #c77dff; }
+  .toast.vip { border-color: var(--gold); font-size: 1.05em; }
+  .toast.like { border-color: #ff4d8d; } .toast.warn { border-color: var(--no); }
+  .flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, #ffd16666, transparent 70%); animation: flash 1.2s ease forwards; }
+  #unlock { position: fixed; z-index: 100; left: 50%; transform: translateX(-50%); bottom: 6%; background: #231536; color: #ffdf9e; border: 1px solid currentColor; border-radius: 2em; padding: .6em 1em; display: none; white-space: nowrap; font: inherit; cursor: pointer; }
+
+  @keyframes stamp { to { transform: translateX(-50%) rotate(-12deg) scale(1); opacity: 1 } }
+  @keyframes sfx { 0% { opacity: 0; margin-top: 0 } 15% { opacity: 1 } 100% { opacity: 0; margin-top: -1.6em } }
+  @keyframes slide { from { transform: translateX(-1em); opacity: 0 } }
+  /* ---------- popup avatar gede tiap ada yang gift ---------- */
+  .gpop { position: absolute; left: 50%; top: 34%; width: 0; height: 0; pointer-events: none; z-index: 30; }
+  .gpop .box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .35em; animation: gpIn .55s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .gpop.out .box { animation: gpOut .45s ease-in forwards; }
+  .gpop .hd { font-size: .8em; font-weight: 900; color: #111; background: var(--accent); padding: .25em .9em; border-radius: 1em; white-space: nowrap; box-shadow: 0 .2em .6em #0005; }
+  .gpop .ring { position: relative; width: 34vw; height: 34vw; max-width: 15em; max-height: 15em; border-radius: 50%; padding: .45em; background: conic-gradient(from 0deg, #ffd60a, #ff4d8d, #7c5cff, #3ecf8e, #ffd60a); animation: gpSpin 2.2s linear infinite; box-shadow: 0 0 2.2em color-mix(in srgb, var(--accent) 70%, transparent); }
+  .gpop .pic { width: 100%; height: 100%; border-radius: 50%; background: #2a2a2a center / cover no-repeat; border: .3em solid #fff; display: grid; place-items: center; font-size: 4.5em; font-weight: 900; color: #fff; animation: gpSpin 2.2s linear infinite reverse; }
+  .gpop .nm { font-size: 1.25em; font-weight: 900; color: #fff; text-shadow: 0 .1em .4em #000c, 0 0 .2em #000; max-width: 80vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gpop .gf { font-size: .85em; font-weight: 800; color: var(--gold); background: #000a; padding: .2em .8em; border-radius: 1em; white-space: nowrap; }
+  .gpop .sp { position: absolute; left: 50%; top: 40%; font-size: 1.4em; animation: gpBurst 1.1s ease-out forwards; }
+  @keyframes gpIn { from { transform: translate(-50%, -50%) scale(.1) rotate(-25deg); opacity: 0 } }
+  @keyframes gpOut { to { transform: translate(-50%, -80%) scale(.6); opacity: 0 } }
+  @keyframes gpSpin { to { rotate: 360deg } }
+  @keyframes gpBurst { from { transform: translate(-50%, -50%) scale(.3); opacity: 1 } to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1); opacity: 0 } }
+  @keyframes pop { from { transform: translateY(.6em); opacity: 0 } }
+  @keyframes fade { to { opacity: 0; transform: translateY(-.3em) } }
+  @keyframes pulse { from { transform: scale(1) } to { transform: scale(1.02) } }
+  @keyframes flash { 0% { opacity: 0 } 20% { opacity: 1 } 100% { opacity: 0 } }
+  .reading { display: none; }
+  .room-dukun .brandrow { display: flex; align-items: center; gap: .8em; }
+  .room-dukun .reading {
+    display: flex; flex: 1; min-width: 0; align-items: center; justify-content: center;
+    gap: .55em; padding: .55em .8em; border-radius: 2em; background: #180d30ed;
+    color: #ffdf9e; border: 1px solid #efd29366; font-weight: 800;
+  }
+  .reading span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .reading::before { content: '✦'; color: #ffda8a; animation: starlight 3s ease-in-out infinite; }
+  @keyframes starlight { 50% { transform: scale(1.25); text-shadow: 0 0 .75em #ffda8a; } }
+  .room-dukun .hook {
+    animation: none; width: 100%; max-width: 100%; padding: .56em .5em .65em;
+    background: radial-gradient(ellipse at top, #492973, #1a1034f5 85%);
+    border: 1px solid #d3afff88; border-radius: 1em; box-shadow: 0 .4em 1em #0b031b55;
+    font-size: 1em; color: #fff8ea; text-shadow: none;
+  }
+  .room-dukun .hook b { color: #ffda8a; }
+  #prompt { display: grid; place-items: center; font-size: min(1.24em, 4.2vw); line-height: 1.25; min-height: 2.5em; margin-top: .1em; text-wrap: balance; }
+  .room-dukun .howto { color: #ffedc9; font-size: .86em; padding: .35em .85em; text-align: center; }
+  .room-dukun .hud { display: none; }
+  .room-dukun .mood { font-size: .84em; padding: .45em .78em; }
+  .room-dukun .mood .em { color: #ffdc99; }
+  .room-dukun.orb .howto { visibility: hidden; }
+  .room-dukun :is(.side .card,.mood,.hud,.say) {
+    background: linear-gradient(125deg,#231536ed,#130c25ed); border: 1px solid #c9a6ff44;
+    box-shadow: 0 .24em .8em #0a041e47; border-radius: .85em;
+  }
+  .room-dukun .side { font-size: min(.74em, 2.7vw); }
+  .room-dukun .say { font-size: 1.02em; line-height: 1.38; border-left: .22em solid #ffdb9a; overflow-wrap: anywhere; }
+  .room-dukun .say .nm { color: #ffdb9a; }
+  .room-dukun .say.ask { border-left-color: #97e6e2; background: #102837f5; }
+  .room-dukun .say.ask .nm { color: #97e6e2; }
+  .room-dukun .mood .bar { height: .38em; }
+  .room-dukun .mood .bar i { background: linear-gradient(90deg,#a281ff,#ffb5da,#ffde95); }
+  .room-dukun .howto code { color: #ffdf9e; background: transparent; }
+  .room-dukun .panel.bottom { gap: .35em; }
+  /* Balon mengikuti koordinat kepala, ekor tetap mengarah ke pembicara di tepi layar. */
+  #question {
+    position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none;
+    width: max-content; max-width: min(81vw, 23em); padding: .68em 1em .8em;
+    background: #fffbef; color: #281938; border: .14em solid #321d48;
+    border-radius: 1.5em; box-shadow: 0 .2em 0 #321d48, 0 .45em 1em #0b001944;
+    font: 800 min(4.35vw, 2.32vh)/1.24 system-ui,sans-serif; text-align: left;
+    overflow-wrap: anywhere; text-wrap: pretty; transform-origin: var(--tail,50%) bottom;
+    transform: translate(-50%,-100%) scale(.92); opacity: 0;
+    transition: transform .24s cubic-bezier(.17,.85,.33,1.25), opacity .18s ease;
+  }
+  #question.long { font-size: min(3.75vw, 1.95vh); }
+  #question::after {
+    content: ''; position: absolute; bottom: -.55em; left: var(--tail,50%);
+    width: .92em; height: .92em; transform: translateX(-50%) rotate(45deg);
+    background: #fffbef; border: solid #321d48; border-width: 0 .15em .15em 0;
+    box-shadow: .12em .12em #321d48;
+  }
+  #question b { display: block; color: #08635b; font-size: .78em; margin-bottom: .28em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asking #question { transform: translate(-50%,-100%) scale(1); opacity: 1; }
+  .asking :is(#hook,.side,#tags,#ava,#vbub,#mutter,.hud,.say.ask) { opacity: 0; pointer-events: none; }
+  .asking .say.ask { display: none; }
+  .room-dukun #hook { transition: opacity .22s; }
+  @media (prefers-reduced-motion: reduce) { #question { transition: opacity .12s; } }
+  .room-dukun :is(.side,.mood) { transition: opacity .55s ease; }
+  .room-dukun.orb :is(.side,.mood) { opacity: 0; }
+  .room-dukun .orbcard {
+    max-width: 89vw; width: max-content; white-space: normal; overflow-wrap: anywhere;
+  }
+  .room-dukun .orbcard small { color: var(--tint); }
+  .room-dukun .orbcard b { margin: .14em 0; }
+  .room-dukun .orbcard em { font-size: .76em; }
+  .room-dukun .orbface { transition: opacity .5s, transform .85s ease-out; }
+  @media (prefers-reduced-motion: reduce) {
+    .room-dukun .reading::before, .room-dukun :is(.orbface i,.say) { animation: none; }
+  }
+  /* Warung Santai */
+  .room-warung { --muted: #d4e6db; --gold: #ffcc65; }
+  .room-warung .panel.top { flex-direction: row; align-items: center; gap: 2vw; }
+  .room-warung .brandrow .brand { height: min(2.3em, 6vw); }
+  .room-warung .hook {
+    flex: 1; font-size: min(3.15vw, 1.25em); padding: .58em .3em;
+    background: #fff1ca; color: #103d36; border: .14em solid #103d36;
+    box-shadow: 0 .2em 0 #103d36; animation: none;
+  }
+  .room-warung .hook b { color: #b8321e; }
+  .room-warung .side { top: 10vh; font-size: min(.7em, 2.45vw); }
+  .room-warung .tag { background: #103d36; border-color: #ffe2a5; }
+  .room-warung .tag.small { font-size: min(.55em, 2.2vw); }
+  .room-warung .ava { width: 2.45em; height: 2.45em; }
+  .room-warung .ava.sm { width: 1.8em; height: 1.8em; }
+  .room-warung :is(.card,.mood,.hud,.say) {
+    background: #103d36f5; border: .1em solid #f9dc9e80;
+    box-shadow: 0 .2em 0 #082a24a6; border-radius: .65em;
+  }
+  .room-warung .side .card { background: #103d36ed; }
+  .room-warung .hud, .room-warung .say { font-size: 1em; padding: .6em .8em; border-left: .36em solid var(--accent); }
+  .room-warung .hud.idle { color: #fff1ca; text-align: center; }
+  .room-warung .howto { display: none; }
+  .room-warung .mood { font-size: .84em; }
+  .room-warung .nota { color: #103d36; background: #fff6db; top: 9%; right: 3%; width: min(37%, 19em); font-size: min(.66em, 2.4vw); border-top: .45em solid #bd3926; overflow-wrap: anywhere; }
+  .room-warung .nota.show ~ .side.right { visibility: hidden; }
+  .room-warung .nota h4 { color: #ad311f; }
+  .room-warung.serving :is(.dialog,#mutter,#vbub) { display: none; }
+  .room-warung #question {
+    background: #fff5d9; color: #133f36; border-color: #103d36;
+    border-radius: 1.05em; box-shadow: 0 .19em 0 #103d36, 0 .38em .8em #082a2440;
+    max-width: min(55vw, 22em); padding: .55em .82em .65em;
+    font-size: min(4vw, 2.15vh);
+  }
+  .room-warung #question b {
+    display: flex; align-items: center; gap: .48em; color: #a3301d; margin-bottom: .32em;
+  }
+  .room-warung #question .customer { min-width: 0; text-overflow: ellipsis; overflow: hidden; }
+  .shop-photo {
+    display: grid; place-items: center; position: relative; flex: none; border-radius: 50%; overflow: hidden;
+    width: 2.35em; height: 2.35em; background: #156456; color: #fff5dd; font-style: normal;
+    box-shadow: inset 0 0 0 .1em #efb952;
+  }
+  .shop-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .room-warung #question small { margin-left: auto; font-size: .9em; color: #216455; font-variant-numeric: tabular-nums; }
+  #question em { display: block; margin-top: .4em; font-size: .72em; font-style: normal; opacity: .78; }
+  #question em:empty { display: none; }
+  .room-warung #question > span { display: block; text-wrap: wrap; }
+  .room-warung .side.left .gmenu { width: min(36vw, 17em); padding: .65em .8em; }
+  .room-warung .gmenu h3 { font-size: .91em; color: #ffda84; letter-spacing: .06em; }
+  .room-warung .gmenu .row { grid-template-columns: 1.9em minmax(0,1fr); padding: .45em 0; gap: .5em; }
+  .room-warung .gmenu .ic { font-size: 1.22em; }
+  .room-warung .gmenu .t { font-size: 1em; }
+  .room-warung .gmenu .s { font-size: .88em; padding: 0; background: none; white-space: normal; }
+  .room-warung .gpop { top: 66%; }
+  .room-warung .gpop .box {
+    display: grid; grid-template-columns: auto minmax(0,1fr); column-gap: .7em; row-gap: .1em;
+    width: min(82vw, 24em); background: #103d36; border: .12em solid #ffd27a;
+    border-radius: 1em; padding: .55em .85em; box-shadow: 0 .24em .6em #0004;
+  }
+  .room-warung .gpop .shop-photo { grid-row: span 2; width: 2.85em; height: 2.85em; }
+  .room-warung .gpop .nm { font-size: .94em; text-shadow: none; }
+  .room-warung .gpop .gf { font-size: .82em; padding: 0; background: none; white-space: normal; overflow-wrap: anywhere; }
+  /* Teras curhat: cerita penonton ditulis di lembar buku tulis, jawaban Om Sans di panel gelap yang tenang. */
+  .room-curhat { --muted: #a9c6c4; --gold: #ffcf7d; }
+  .room-curhat .panel.top { padding-top: 12.5vh; padding-right: 12vw; flex-direction: row; align-items: center; gap: 2.5vw; }
+  .room-curhat .brandrow .brand { height: min(1.9em, 5vw); }
+  .room-curhat .hook { flex: 1; max-width: none; padding: 0; text-align: left; text-wrap: balance; animation: none; background: none; border: 0; box-shadow: none; color: #f3f7ef; font-size: min(4.5vw, 1.5em); font-weight: 800; line-height: 1.2; text-shadow: 0 .08em .3em #061a20; }
+  .room-curhat .hook b { color: inherit; }
+  .room-curhat .side { font-size: min(.72em, 2.5vw); transition: opacity .35s; }
+  .room-curhat .side.right { right: 12vw; width: 33vw; }
+  .room-curhat .side .card { background: #12303acc; border: 0; box-shadow: none; border-radius: .7em; }
+  .room-curhat .lbc h3, .room-curhat .gmenu h3 { letter-spacing: 0; font-size: .8em; }
+  .room-curhat .gmenu .t { font-size: .74em; } .room-curhat .gmenu .s { font-size: .66em; background: none; padding: 0; }
+  .room-curhat .panel.bottom { padding: 0 12vw 35.5vh 3vw; gap: .4em; }
+  .room-curhat .say { font-size: .98em; line-height: 1.35; padding: .55em .9em; background: #12303af5; border: 0; border-radius: 1.1em 1.1em 1.1em .25em; box-shadow: 0 .3em 1em #061a2066; }
+  .room-curhat .say .nm { display: block; font-size: .8em; } .room-curhat .say .nm::after { content: none; }
+  .room-curhat .hud { background: #12303ae6; border: 0; box-shadow: none; border-radius: .8em; padding: .5em .9em; white-space: normal; }
+  .room-curhat .hud.idle { color: #dcebe5; }
+  .room-curhat .mood { background: none; border: 0; box-shadow: none; padding: 0 .3em; text-shadow: 0 .08em .3em #061a20; }
+  .room-curhat .mood .bar { height: .3em; } .room-curhat .mood .bar i { background: #ffcf7d; }
+  .room-curhat .howto { display: none; }
+  /* satu baris saja supaya wajah tetap terlihat waktu jawaban panjang */
+  .room-curhat .cpop { padding: .28em .4em; gap: .5em; font-size: min(.82em, 3.2vw); border-radius: 2em; }
+  .room-curhat .cpop > div:nth-child(2) { display: flex; align-items: baseline; gap: .5em; min-width: 0; }
+  .room-curhat .cpop .who { flex: none; max-width: 38%; font-size: .9em; }
+  .room-curhat .cpop .pos { display: flex; align-items: baseline; gap: .35em; padding: .15em .7em; border-radius: 2em; }
+  /* Kartu Pelukan: langit cerah, kartu di tengah, logo tetap tampil untuk yang screenshot */
+  #hugCard { position: absolute; left: 7vw; width: 76vw; top: 36vh; display: none; pointer-events: none; font-size: min(4.4vw, 2.5vh); }
+  #hugCard.on { display: block; }
+  #hugCard .foil { --foil: #ffcf7d; --card: radial-gradient(120% 90% at 50% 0, #2b6069, #12303a 70%); }
+  #hugCard .inside { padding: 1em 1.1em .9em; }
+  #hugCard .to { display: flex; align-items: center; justify-content: center; gap: .5em; font-weight: 800; color: #ffcf7d; }
+  #hugCard .to b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #hugCard p { margin: .55em 0 .6em; font: 700 1.5em/1.35 "Segoe Print", "Comic Sans MS", cursive; text-wrap: balance; overflow-wrap: anywhere; }
+  #hugCard small { font-size: .74em; white-space: nowrap; color: #c5dcd6; }
+  .ltag { position: absolute; left: 0; top: 0; padding: .05em .45em .1em; border-radius: 1em; background: #12303ab8; max-width: 21vw; font: 700 min(2.9vw, 1.65vh)/1.2 "Segoe UI", system-ui, sans-serif; color: #fff3cf; text-shadow: 0 .08em .3em #061a20, 0 0 .5em #061a20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; }
+  .room-curhat .gim.lamp { order: 1; background: none; border: 0; box-shadow: none; padding: 0 .3em; font-size: .74em; text-shadow: 0 .08em .3em #061a20; animation: none; }
+  .room-curhat .gim.lamp .q { display: flex; justify-content: space-between; gap: .6em; margin: 0; }
+  .room-curhat .gim.lamp code { text-shadow: none; }
+  .room-curhat .gim.lamp .n { flex: none; color: #ffcf7d; font-weight: 800; }
+  .room-curhat .gim.lamp:not([hidden]) ~ .mood { display: none; }
+  body.room-curhat.sky :is(#question,#ava,#fx,#mutter,#vbub,#comment,.tag,.side,.hook,.panel.bottom) { opacity: 0; transition: opacity .3s; }
+  body.room-curhat.sky .brandrow { opacity: 1; }
+  .room-curhat .cpop .msg { -webkit-line-clamp: 1; }
+  .room-curhat .cpop .shop-photo { width: 1.8em; height: 1.8em; }
+  .room-curhat .cpop .pos b { font-size: 1.05em; }
+  .room-curhat #question {
+    --rule: 1.5em; width: max-content; max-width: 66vw; padding: .5em 1em .6em 2.3em; border: 0; border-radius: .2em .9em .9em .2em; color: #203a56;
+    background: linear-gradient(90deg, transparent 1.55em, #d9695f 1.55em 1.63em, transparent 1.63em), #fbfcf7;
+    box-shadow: 0 .4em 1.2em #061a2080; font: 700 min(4.3vw, 2.3vh)/1.5 "Segoe Print", "Ink Free", "Comic Sans MS", cursive;
+  }
+  .room-curhat #question.long { width: 70vw; max-width: 70vw; font-size: min(3.35vw, 1.85vh); }
+  .room-curhat #question > span { display: block; background: repeating-linear-gradient(transparent 0 calc(var(--rule) - .07em), #a9cbd8 calc(var(--rule) - .07em) var(--rule)); }
+  .room-curhat #question.paged > span { min-height: 6em; }
+  .room-curhat #question b { display: flex; align-items: center; gap: .5em; color: #1f5a5e; font: 800 .8em/1.3 "Segoe UI", system-ui, sans-serif; margin-bottom: .35em; }
+  .room-curhat #question .customer { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .room-curhat #question b small { margin-left: auto; font-size: .9em; font-variant-numeric: tabular-nums; }
+  .room-curhat #question em { font: 700 .68em/1.3 "Segoe UI", system-ui, sans-serif; }
+  .room-curhat #question::after { background: #fbfcf7; border: 0; box-shadow: none; }
+  .room-curhat.ordering #question { opacity: 1; transform: translate(-50%,-100%) scale(1); }
+  .room-curhat .side.left .gmenu { width: 28vw; }
+  .room-curhat.serving .side { opacity: 0; }
+  .room-curhat .hook { transition: opacity .25s; }
+  .room-curhat.ordering :is(.hook,.brandrow,#ava,.tag.buyer) { opacity: 0; }
+  .room-curhat.ordering #mutter { display: none; }
+  .room-warung #question::after { background: #fff5d9; border-color: #103d36; box-shadow: .1em .1em #103d36; }
+  .room-warung.ordering #question { opacity: 1; transform: translate(-50%,-100%) scale(1); }
+  .room-warung.ordering :is(.side,#ava,.tag.buyer) { visibility: hidden; }
+  .room-warung.ordering .nota { right: auto; left: 2vw; }
+
+  .room-warung #question.long { width: 55vw; max-width: 27em; font-size: min(3.45vw, 1.91vh); }
+  .room-warung #question.paged > span { min-height: 4.96em; }
+  .room-warung #question.paged { padding-block: .45em; }
+</style>
+<script type="importmap">{ "imports": { "three": "/vendor/three.module.js" } }</script>
+</head>
+<body>
+  <section class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="layer" id="tags"></div>
+    <div class="layer" id="fx"></div>
+    <div class="bub think" id="mutter"></div>
+    <div class="bub" id="vbub"></div>
+    <div id="question"><b></b><span></span><em id="qwait"></em></div>
+    <div class="stamp" id="stamp"></div>
+    <div class="ava" id="ava"></div>
+    <div class="orbface" id="orbFace"><i></i></div>
+    <div class="orbcard" id="orbCard"><div class="foil"><div class="inside"><small><span></span><i class="grade"></i></small><b></b><em></em></div></div></div>
+    <div class="layer" id="lanterns"></div>
+    <div id="hugCard"><div class="foil"><div class="inside"><div class="to"><b></b></div><p></p><small></small></div></div></div>
+    <div class="nota" id="nota"></div>
+    <div class="panel top" id="ptop">
+      <!-- atas: logo saja; top gift (kiri) & top like (kanan) ada di kolom samping -->
+      <div class="brandrow"><img class="brand" src="/brand-logo.png" alt="SantaiWorks" /><div class="reading"><span id="reading"></span></div></div>
+      <!-- hook buat penonton yang baru lewat: langsung ngerti ini live apa & cara ikutan (scene.hook skenario) -->
+      <div class="hook" id="hook" hidden></div>
+      <span hidden><b id="likes"></b><b id="gifts"></b><b id="qsize"></b><b id="served"></b></span>
+      <h1 id="title" hidden></h1><p id="subtitle" hidden></p>
+    </div>
+    <div class="side left"><div class="card lbc spend" id="lbSpend" hidden></div><div class="card gmenu" id="gmenu" hidden><h3 id="gmenuTitle">🎁 GIFT &amp; HADIAH</h3><div id="gmenuList"></div></div></div>
+    <div class="side right"><div class="card lbc like" id="lbLike" hidden></div></div>
+    <div id="comment" aria-live="polite"></div>
+    <div class="panel bottom" id="pbottom">
+      <div class="toasts" id="toasts"></div>
+      <div class="card gim" id="gim" hidden></div>
+      <div class="dialog"><div class="say" id="say"><span class="nm" id="who">HRD</span><span id="txt"></span></div><div class="hud idle" id="hud"></div></div>
+      <div class="mood" id="mood"><span class="em" id="moodEm">😠</span><div class="col"><div class="lbl" id="moodLbl"></div><div class="bar"><i id="moodFill"></i></div></div></div>
+      <div class="howto" id="howto"></div>
+    </div>
+  </section>
+
+  <button id="unlock" type="button">Aktifkan suara</button>
+  <audio id="audio"></audio>
+
+<script type="module">
+import * as THREE from 'three';
+import { counter, line, entrance, faceNext, serveStanding, leaveShop, shopShots, orderPages } from '/rooms/warungFlow.js';
+import { makeRamalanCharacter, makeOyen } from '/char/ramalan.js';
+import { makeBlackBag } from '/rooms/blackBag.js';
+import { HOST_TURN } from '/rooms/curhat.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// foto profil TikTok: cuma https / path lokal, siap dipakai di CSS url("...")
+const safeAva = (u) => (typeof u === 'string' && /^(https:\/\/|\/[^/])/.test(u) ? u.replace(/["\\\n\r]/g, '') : null);
+const avaCss = (u) => `background-image:url("${u}")`;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const PI = Math.PI;
+const params = new URLSearchParams(location.search);
+if (params.has('transparent')) document.body.classList.add('transparent');
+
+// =====================================================================
+//  SCENE 3D LOW-POLY: semua dari bentuk dasar (kotak, kapsul, bola),
+//  tanpa bayangan real-time, 30fps, resolusi render dibatasi = ringan.
+//  Semua karakter menghadap kamera (penonton).
+// =====================================================================
+const stageEl = $('stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true, powerPreference: 'low-power' });
+} catch (err) {
+  // PC/browser tanpa WebGL: overlay 3D tidak bisa jalan
+  stageEl.insertAdjacentHTML('beforeend',
+    '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:600 20px sans-serif;background:#000a">WebGL tidak tersedia. Aktifkan hardware acceleration di browser / OBS.</div>');
+  throw err;
+}
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const MAX_RES = Number(params.get('res')) || 1280; // sisi terpanjang render; ?res=800 kalau PC berat
+
+const world = new THREE.Scene();
+world.background = new THREE.Color('#dfe6ee');
+const camera = new THREE.PerspectiveCamera(38, 1.2, 0.1, 60);
+// Ukuran layar disimpan di sini, jangan dibaca tiap frame: baca layout setelah nulis style
+// = Chrome hitung ulang tata letak seluruh halaman (forced reflow), itu yang bikin laptop berat.
+let stageW = 0, stageH = 0;
+function resize() {
+  $('question')._sizeKey = null;
+  $('question')._order = null;
+  const w = stageEl.clientWidth, h = stageEl.clientHeight;
+  stageW = w; stageH = h;
+  if (!w || !h) return;
+  const s = Math.min(1, MAX_RES / Math.max(w, h));
+  renderer.setSize(Math.round(w * s), Math.round(h * s), false);
+  camera.aspect = w / h;
+  // layar potret: lebar pandang dijaga sama kayak desain 6:5, sisanya nambah ke atas/bawah
+  const BASE_ASPECT = 1.2, BASE_FOV = 38;
+  camera.fov = camera.aspect >= BASE_ASPECT ? BASE_FOV
+    : (2 * Math.atan(Math.tan((BASE_FOV * PI) / 360) * (BASE_ASPECT / camera.aspect)) * 180) / PI;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stageEl);
+resize();
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a94a8, 2.3);
+world.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(2.5, 6, 5);
+world.add(sun);
+
+// ---------- helper bentuk + material (di-cache biar hemat) ----------
+const matCache = new Map();
+function mat(color, flat = false) {
+  const key = color + (flat ? 'f' : '');
+  let m = matCache.get(key);
+  if (!m) { m = new THREE.MeshLambertMaterial({ color, flatShading: flat }); matCache.set(key, m); }
+  return m;
+}
+const geoCache = new Map();
+const geo = (key, make) => { let g = geoCache.get(key); if (!g) { g = make(); geoCache.set(key, g); } return g; };
+const boxG = (w, h, d) => geo(`b${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+const capG = (r, l) => geo(`c${r},${l}`, () => new THREE.CapsuleGeometry(r, l, 3, 10));
+const sphG = (r) => geo(`s${r}`, () => new THREE.SphereGeometry(r, 16, 12));
+const cylG = (rt, rb, h, s = 14) => geo(`y${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
+function M(g, m, x = 0, y = 0, z = 0, parent = world) {
+  const mesh = new THREE.Mesh(g, typeof m === 'string' ? mat(m) : m);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, v + amt)).toString(16).padStart(2, '0');
+  return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  if (draw) draw(ctx, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return { tex, ctx, w, h };
+}
+function texPlane(w, h, t, x, y, z, parent = world) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t.tex }));
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.roundRect(X, Y, w, h, r); }
+function fitText(x, text, maxW) {
+  let s = String(text);
+  if (x.measureText(s).width <= maxW) return s;
+  while (s.length > 1 && x.measureText(`${s}…`).width > maxW) s = s.slice(0, -1);
+  return `${s}…`;
+}
+
+// =====================================================================
+//  RUANGAN
+// =====================================================================
+const WALL_Z = -4;
+const DOOR = { x: 3.5, z: -3.75 };
+const roomStart = world.children.length; // semua yang dibuat dari sini s/d dekor selesai = dekor kantor
+
+const floorT = canvasTex(128, 128, (x) => {
+  x.fillStyle = '#c3c9d4'; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#b8bfcb'; x.fillRect(0, 0, 64, 64); x.fillRect(64, 64, 64, 64);
+});
+floorT.tex.wrapS = floorT.tex.wrapT = THREE.RepeatWrapping;
+floorT.tex.repeat.set(10, 7);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 14), new THREE.MeshLambertMaterial({ map: floorT.tex }));
+floor.rotation.x = -PI / 2; floor.position.z = 3;
+world.add(floor);
+
+const wall = M(new THREE.PlaneGeometry(20, 14), '#eee6d6', 0, 7, WALL_Z);
+M(boxG(20, 0.16, 0.06), '#a8977a', 0, 0.08, WALL_Z + 0.03);
+for (const sx of [-1, 1]) {
+  const side = M(new THREE.PlaneGeometry(14, 14), '#e4dccb', sx * 7, 7, 3);
+  side.rotation.y = -sx * PI / 2;
+}
+void wall;
+
+// jendela
+const sky = canvasTex(128, 128, (x) => {
+  const gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, '#6fc3ff'); gr.addColorStop(1, '#c9ecff');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#fff';
+  for (const [cx, cy] of [[30, 30], [90, 50]]) { x.beginPath(); x.ellipse(cx, cy, 18, 7, 0, 0, PI * 2); x.ellipse(cx + 10, cy - 5, 11, 7, 0, 0, PI * 2); x.fill(); }
+  x.fillStyle = '#9fb2c8';
+  [[0, 90, 22], [24, 75, 18], [46, 98, 20], [70, 82, 24], [98, 92, 30]].forEach(([bx, by, bw]) => x.fillRect(bx, by, bw, 128 - by));
+});
+M(boxG(1.45, 1.25, 0.06), '#ffffff', 1.95, 2.35, WALL_Z + 0.03);
+texPlane(1.3, 1.1, sky, 1.95, 2.35, WALL_Z + 0.07);
+M(boxG(0.05, 1.1, 0.04), '#ffffff', 1.95, 2.35, WALL_Z + 0.09);
+M(boxG(1.3, 0.05, 0.04), '#ffffff', 1.95, 2.35, WALL_Z + 0.09);
+M(boxG(1.6, 0.06, 0.16), '#d8ccb4', 1.95, 1.7, WALL_Z + 0.08);
+
+// poster "dilarang liburan"
+// poster dinding, isinya dari skenario (scene.poster: { icon: palm|power, top, bottom })
+const poster = canvasTex(128, 176);
+let posterKey = '';
+function drawPoster(cfg = {}) {
+  const { icon = 'palm', top = 'DILARANG', bottom = 'LIBURAN', color = '#ffd166' } = cfg;
+  const key = [icon, top, bottom, color].join('|');
+  if (key === posterKey) return;
+  posterKey = key;
+  const x = poster.ctx;
+  x.fillStyle = color; x.fillRect(0, 0, 128, 176);
+  x.lineCap = 'round';
+  if (icon === 'heart') {
+    x.fillStyle = '#e63946';
+    x.beginPath(); x.moveTo(64, 122);
+    x.bezierCurveTo(10, 86, 22, 38, 64, 58);
+    x.bezierCurveTo(106, 38, 118, 86, 64, 122); x.fill();
+  } else if (icon === 'power') {
+    x.strokeStyle = '#1d2333'; x.lineWidth = 11;
+    x.beginPath(); x.arc(64, 86, 34, -0.35 * PI, 1.35 * PI); x.stroke();
+    x.beginPath(); x.moveTo(64, 40); x.lineTo(64, 84); x.stroke();
+  } else {
+    x.fillStyle = '#7b4a2a'; x.fillRect(60, 60, 8, 60);
+    x.fillStyle = '#2e8b57';
+    for (const a of [-0.9, -0.3, 0.3, 0.9]) { x.beginPath(); x.ellipse(64 + Math.sin(a) * 22, 58 - Math.cos(a) * 6, 24, 7, a, 0, PI * 2); x.fill(); }
+    x.fillStyle = '#5dade2'; x.fillRect(20, 118, 88, 10);
+    x.strokeStyle = '#d62828'; x.lineWidth = 9;
+    x.beginPath(); x.moveTo(24, 38); x.lineTo(104, 126); x.moveTo(104, 38); x.lineTo(24, 126); x.stroke();
+  }
+  x.fillStyle = '#222'; x.font = '900 17px Segoe UI, sans-serif'; x.textAlign = 'center';
+  x.fillText(fitText(x, top, 120), 64, 24); x.fillText(fitText(x, bottom, 120), 64, 160);
+  poster.tex.needsUpdate = true;
+}
+drawPoster();
+texPlane(0.62, 0.85, poster, 0.45, 2.2, WALL_Z + 0.03);
+
+// jam dinding
+const clockT = canvasTex(128, 128, (x) => {
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 62, 0, PI * 2); x.fill();
+  x.fillStyle = '#333';
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; x.fillRect(64 + Math.sin(a) * 50 - 3, 64 - Math.cos(a) * 50 - 3, 6, 6); }
+  x.strokeStyle = '#222'; x.lineWidth = 7; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 30); x.moveTo(64, 64); x.lineTo(90, 70); x.stroke();
+  x.strokeStyle = '#c0392b'; x.lineWidth = 3; x.beginPath(); x.moveTo(64, 64); x.lineTo(40, 95); x.stroke();
+});
+const clockRim = M(cylG(0.25, 0.25, 0.06, 20), '#333740', 0.45, 3.1, WALL_Z + 0.04);
+clockRim.rotation.x = PI / 2;
+const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), new THREE.MeshLambertMaterial({ map: clockT.tex }));
+clockFace.position.set(0.45, 3.1, WALL_Z + 0.075);
+world.add(clockFace);
+
+// pintu (berengsel, bisa kebuka)
+const doorFrame = M(boxG(1.2, 2.3, 0.08), '#6b4a2b', DOOR.x, 1.15, WALL_Z + 0.02);
+const doorHole = M(new THREE.PlaneGeometry(1.0, 2.15), '#1b1d24', DOOR.x, 1.075, WALL_Z + 0.065);
+const doorPivot = new THREE.Group();
+doorPivot.position.set(DOOR.x - 0.5, 0, WALL_Z + 0.08);
+world.add(doorPivot);
+M(boxG(1.0, 2.15, 0.06), '#b07d4d', 0.5, 1.075, 0, doorPivot);
+M(boxG(0.7, 0.7, 0.02), '#bf8d5b', 0.5, 1.6, 0.035, doorPivot);
+M(boxG(0.7, 0.7, 0.02), '#bf8d5b', 0.5, 0.65, 0.035, doorPivot);
+M(sphG(0.05), '#ffd166', 0.88, 1.05, 0.06, doorPivot);
+const exitT = canvasTex(128, 48, (x) => { x.fillStyle = '#1e8449'; x.fillRect(0, 0, 128, 48); x.fillStyle = '#fff'; x.font = '900 30px Segoe UI, sans-serif'; x.textAlign = 'center'; x.fillText('EXIT', 64, 35); });
+texPlane(0.5, 0.19, exitT, DOOR.x, 2.55, WALL_Z + 0.05);
+let doorOpen = 0;
+
+// tanaman + dispenser + bilik kerja di belakang (biar kerasa kantor)
+function plant(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); world.add(g);
+  M(cylG(0.22, 0.17, 0.4, 10), '#b5651d', 0, 0.2, 0, g);
+  const leaf = new THREE.IcosahedronGeometry(0.3, 0);
+  [[0, 0.75, 0, '#2e8b57'], [-0.18, 0.62, 0.08, '#27ae60'], [0.16, 0.66, -0.05, '#3fbf6f'], [0.02, 0.95, 0.02, '#27ae60']].forEach(([lx, ly, lz, c]) => M(leaf, mat(c, true), lx, ly, lz, g));
+}
+plant(5.0, -3.4, 1.2);
+plant(-0.6, -3.55, 0.9);
+plant(2.85, -3.5, 0.8);
+const cooler = new THREE.Group(); cooler.position.set(4.3, 0, -3.55); world.add(cooler);
+M(boxG(0.45, 1.0, 0.45), '#e8edf3', 0, 0.5, 0, cooler);
+M(cylG(0.17, 0.17, 0.45, 12), '#7ec8f0', 0, 1.22, 0, cooler);
+for (const [cx, cz] of [[-5.6, -2.9], [-4.0, -3.4]]) {
+  const cub = new THREE.Group(); cub.position.set(cx, 0, cz); world.add(cub);
+  M(boxG(1.5, 1.25, 0.08), '#8d9bb0', 0, 0.62, 0, cub);
+  M(boxG(1.5, 0.06, 0.12), '#6f7c90', 0, 1.27, 0, cub);
+  M(boxG(0.5, 0.34, 0.05), '#2b2d42', 0.2, 1.52, -0.12, cub);
+  M(boxG(0.08, 0.2, 0.08), '#2b2d42', 0.2, 1.33, -0.12, cub);
+}
+
+// garis antrian di lantai
+const floorSign = canvasTex(256, 64, (x) => { x.fillStyle = '#ffd166'; x.fillRect(0, 0, 256, 64); x.fillStyle = '#222'; x.font = '900 30px Segoe UI, sans-serif'; x.textAlign = 'center'; x.fillText('ANTRI DI SINI', 128, 43); });
+const fs = texPlane(1.2, 0.3, floorSign, -2.0, 0.012, -0.25);
+fs.rotation.x = -PI / 2;
+// dekor khusus kantor (disembunyikan di ruangan lain). Pintu tetap dipakai semua ruangan.
+const keepInAllRooms = new Set([doorFrame, doorHole, doorPivot]);
+const officeDecor = world.children.slice(roomStart).filter((o) => !keepInAllRooms.has(o));
+
+// ---------- meja HRD ----------
+const desk = new THREE.Group(); world.add(desk);
+M(boxG(2.3, 0.08, 0.95), '#c08a55', 0, 0.79, 0, desk);
+M(boxG(2.2, 0.72, 0.05), '#8f5b34', 0, 0.39, 0.42, desk);
+M(boxG(0.06, 0.75, 0.9), '#8f5b34', -1.1, 0.375, 0, desk);
+M(boxG(0.06, 0.75, 0.9), '#8f5b34', 1.1, 0.375, 0, desk);
+const plate = canvasTex(320, 72);
+texPlane(0.9, 0.2, plate, 0, 0.52, 0.447, desk);
+
+// ---------- logo SantaiWorks: papan di dinding + stiker di depan meja ----------
+const logoImg = new Image();
+const logoSign = canvasTex(512, 280);
+const logoDesk = canvasTex(256, 140);
+function drawLogo(t, pad) {
+  const x = t.ctx;
+  x.clearRect(0, 0, t.w, t.h);
+  x.fillStyle = '#ffffff'; roundRect(x, 0, 0, t.w, t.h, t.h * 0.14); x.fill();
+  if (logoImg.complete && logoImg.naturalWidth) {
+    const k = Math.min((t.w - pad * 2) / logoImg.naturalWidth, (t.h - pad * 2) / logoImg.naturalHeight);
+    const w = logoImg.naturalWidth * k, h = logoImg.naturalHeight * k;
+    x.drawImage(logoImg, (t.w - w) / 2, (t.h - h) / 2, w, h);
+  }
+  t.tex.needsUpdate = true;
+}
+logoImg.onload = () => { drawLogo(logoSign, 26); drawLogo(logoDesk, 12); };
+logoImg.src = '/brand-logo.png';
+drawLogo(logoSign, 26); drawLogo(logoDesk, 12);
+const logoWall = texPlane(1.25, 0.68, logoSign, 1.95, 3.3, WALL_Z + 0.05);
+texPlane(0.5, 0.27, logoDesk, -0.76, 0.52, 0.447, desk);
+function drawPlate(name) {
+  const x = plate.ctx;
+  x.fillStyle = '#2d3142'; x.fillRect(0, 0, 320, 72);
+  x.strokeStyle = '#ffd166'; x.lineWidth = 4; x.strokeRect(4, 4, 312, 64);
+  x.fillStyle = '#ffd166'; x.font = '900 34px Segoe UI, sans-serif'; x.textAlign = 'center';
+  x.fillText(fitText(x, name, 290), 160, 49);
+  plate.tex.needsUpdate = true;
+}
+drawPlate('HRD');
+const monitor = new THREE.Group(); monitor.position.set(-0.72, 0.83, -0.05); monitor.rotation.y = 0.45; desk.add(monitor);
+M(boxG(0.66, 0.42, 0.05), '#2b2d42', 0, 0.36, 0, monitor);
+M(boxG(0.06, 0.15, 0.06), '#2b2d42', 0, 0.08, -0.01, monitor);
+M(boxG(0.26, 0.02, 0.18), '#2b2d42', 0, 0.01, -0.01, monitor);
+const deskOffice = [ // barang meja kantor: disembunyikan di ruangan dukun
+  monitor,
+  M(boxG(0.5, 0.03, 0.16), '#e5e7ec', -0.12, 0.845, -0.15, desk),
+  M(boxG(0.36, 0.05, 0.26), '#ffffff', 0.5, 0.855, 0.08, desk),
+  M(boxG(0.36, 0.03, 0.26), '#f1efe6', 0.52, 0.895, 0.06, desk),
+];
+const deskMug = M(cylG(0.06, 0.055, 0.13, 10), '#ffffff', 0.9, 0.895, -0.12, desk);
+M(cylG(0.052, 0.052, 0.01, 10), '#6f4e37', 0, 0.062, 0, deskMug);
+const deskStamp = new THREE.Group(); deskStamp.position.set(0.18, 0.83, 0.18); desk.add(deskStamp);
+M(cylG(0.07, 0.07, 0.05, 10), '#c0392b', 0, 0.025, 0, deskStamp);
+M(cylG(0.025, 0.025, 0.12, 8), '#7b241c', 0, 0.11, 0, deskStamp);
+M(sphG(0.045), '#7b241c', 0, 0.18, 0, deskStamp);
+const stampMark = M(new THREE.PlaneGeometry(0.16, 0.1), new THREE.MeshBasicMaterial({ color: '#3ecf8e' }), 0.52, 0.912, 0.08, desk);
+stampMark.rotation.x = -PI / 2; stampMark.rotation.z = 0.3; stampMark.visible = false;
+
+// kursi HRD
+const HRD_POS = { x: 0, z: -0.75 };
+const hrdChair = new THREE.Group(); hrdChair.position.set(HRD_POS.x, 0, HRD_POS.z); world.add(hrdChair);
+M(boxG(0.62, 0.08, 0.55), '#3a3a46', 0, 0.31, 0.05, hrdChair);
+M(boxG(0.62, 0.85, 0.08), '#2c2c34', 0, 0.82, -0.3, hrdChair);
+M(cylG(0.04, 0.04, 0.27, 8), '#222', 0, 0.14, 0.05, hrdChair);
+M(cylG(0.28, 0.28, 0.03, 10), '#222', 0, 0.02, 0.05, hrdChair);
+
+// kursi tamu (agak serong, tetap menghadap penonton)
+const VCHAIR = { x: 1.7, z: 0.05, rot: -0.55 };
+const vChair = new THREE.Group(); vChair.position.set(VCHAIR.x, 0, VCHAIR.z); vChair.rotation.y = VCHAIR.rot; world.add(vChair);
+M(boxG(0.55, 0.07, 0.5), '#7b4a2a', 0, 0.31, 0.06, vChair);
+M(boxG(0.55, 0.7, 0.06), '#6a3f22', 0, 0.68, -0.2, vChair);
+for (const [lx, lz] of [[-0.24, -0.16], [0.24, -0.16], [-0.24, 0.28], [0.24, 0.28]]) M(boxG(0.05, 0.3, 0.05), '#5a3a22', lx, 0.14, lz, vChair);
+
+const SPOTS = [[-2.0, -0.9], [-2.75, -1.45], [-3.5, -2.0], [-4.25, -2.55]];
+
+// =====================================================================
+//  RUANGAN DUKUN (scene.room = "dukun"): dibangun sekali, disembunyikan
+//  kalau skenario lain. Lampu lilin berkedip, asap dupa, bola kristal.
+// =====================================================================
+function drawStar(x, cx, cy, r, inner = 0.45) {
+  x.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * PI * 2 - PI / 2, rr = i % 2 ? r * inner : r;
+    x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  x.closePath(); x.fill();
+}
+// kain/topi bertabur bintang + bulan sabit (pola acak tapi tetap: seed)
+function starryTex(bg, ink, size = 128, n = 12, seed = 3) {
+  let s = seed;
+  const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  return canvasTex(size, size, (x) => {
+    x.fillStyle = bg; x.fillRect(0, 0, size, size);
+    x.fillStyle = ink;
+    for (let i = 0; i < n; i++) drawStar(x, r() * size, r() * size, size * (0.03 + r() * 0.04));
+    for (let i = 0; i < 2; i++) {
+      const cx = r() * size, cy = r() * size, rr = size * 0.06;
+      x.beginPath(); x.arc(cx, cy, rr, 0, PI * 2); x.fill();
+      x.fillStyle = bg; x.beginPath(); x.arc(cx + rr * 0.45, cy - rr * 0.2, rr * 0.9, 0, PI * 2); x.fill();
+      x.fillStyle = ink;
+    }
+    x.fillStyle = `${ink}66`;
+    for (let i = 0; i < n * 2; i++) x.fillRect(r() * size, r() * size, 2, 2);
+  });
+}
+
+const plateMesh = desk.children.find((o) => o.material?.map === plate.tex);
+const logoDeskMesh = desk.children.find((o) => o.material?.map === logoDesk.tex);
+
+// ganti ruangan sesuai skenario: 'office' (default) | 'dukun' | 'warung'
+const ROOM_LOOK = {
+  office: { hemi: ['#ffffff', '#8a94a8', 2.3], sun: ['#ffffff', 1.5], bg: '#dfe6ee', fog: null, front: 0.447, y: 0.52 },
+  dukun: { hemi: ['#b2a3de', '#7d556c', 1.03], sun: ['#fff1de', 1.35], bg: '#130a1e', fog: '#150b22', front: 0.56, y: 0.62 },
+  warung: { hemi: ['#ffffff', '#9aa79a', 1.9], sun: ['#fff6e0', 1.1], bg: '#9fd3f2', fog: null, front: 0.61, y: 0.405,
+    shots: shopShots },
+  curhat: { hemi: ['#b9d6df', '#5b5148', 1.25], sun: ['#ffe2b8', 1.15], bg: '#12303a', fog: null, front: 0, y: 0 },
+  detektif: { hemi: ['#ffffff', '#8c8478', 1.9], sun: ['#fff4e0', 1.2], bg: '#17171a', fog: null, front: 0.49, y: 0.3,
+    // kamera agak naik biar topi detektif + neon mrnc kelihatan
+    shots: { hrd: { p: [0, 2.0, 3.3], t: [0, 1.6, -0.75] }, duo: { p: [0.75, 2.2, 4.9], t: [0.75, 1.45, -0.5] }, room: { p: [-0.2, 3.3, 9.0], t: [-0.2, 1.35, -1.6] } } },
+};
+// ruangan non-kantor = modul di /rooms, di-import & dibangun pertama kali dipakai (hemat memori & waktu buka)
+const ROOM_MODULES = { dukun: '/rooms/dukun.js', warung: '/rooms/warung.js', curhat: '/rooms/curhat.js', detektif: '/rooms/detektif.js' };
+const roomCache = {}; // nama -> Promise<{ group, deskItems, update, onStamp }>
+const loadedRooms = []; // ruangan yang sudah dibangun (buat disembunyikan saat ganti)
+const roomKit = () => ({ THREE, world, desk, M, mat, geo, boxG, cylG, sphG, capG, canvasTex, texPlane, fitText, drawStar, starryTex, WALL_Z, HRD_POS, VCHAIR, rnd, PI, hrd, camera });
+function loadRoom(name) {
+  roomCache[name] ||= import(ROOM_MODULES[name]).then((m) => { const r = m.build(roomKit()); loadedRooms.push(r); return r; });
+  return roomCache[name];
+}
+let room = '', roomObj = null, roomWant = '';
+function applyRoom(name) {
+  name = ROOM_LOOK[name] ? name : 'office';
+  if (name === roomWant) return;
+  roomWant = name;
+  if (!ROOM_MODULES[name]) return setRoom(name, null);
+  loadRoom(name).then((r) => { if (roomWant === name) setRoom(name, r); })
+    .catch((err) => { console.error(`ruangan ${name} gagal dimuat`, err); delete roomCache[name]; roomWant = ''; });
+}
+function setRoom(name, obj) {
+  room = name;
+  roomObj = obj;
+  const R = ROOM_LOOK[name], wr = room === 'warung', of = room === 'office', porch = room === 'curhat';
+  document.body.classList.toggle('room-dukun', room === 'dukun');
+  document.body.classList.toggle('room-warung', wr);
+  document.body.classList.toggle('room-detektif', room === 'detektif');
+  document.body.classList.toggle('room-curhat', porch);
+  const ownBrand = wr || room === 'detektif'; // ruangan ber-brand sendiri: logo SantaiWorks disembunyikan
+  for (const o of officeDecor) o.visible = of;
+  for (const o of deskOffice) o.visible = of;
+  for (const r of loadedRooms) { r.group.visible = r === obj; for (const o of r.deskItems) o.visible = r === obj; }
+  desk.visible = !porch; // teras curhat punya meja & kursi sendiri
+  for (const o of [doorFrame, doorHole, doorPivot]) o.visible = !porch;
+  hrdChair.visible = !wr && !porch && !obj?.spriteNpc; // warung: kasir dan pembeli berdiri; detektif: NPC-nya gambar maskot
+  vChair.visible = !wr && !porch;
+  logoWall.visible = !ownBrand && !porch; // warung: dinding dipakai spanduk
+  if (plateMesh) { plateMesh.position.z = R.front; plateMesh.position.y = R.y; }
+  if (logoDeskMesh) { logoDeskMesh.position.z = R.front; logoDeskMesh.position.y = R.y; logoDeskMesh.visible = !ownBrand; } // warung: cukup papan nama di atas etalase
+  hemi.color.set(R.hemi[0]); hemi.groundColor.set(R.hemi[1]); hemi.intensity = R.hemi[2];
+  sun.color.set(R.sun[0]); sun.intensity = R.sun[1];
+  world.background = new THREE.Color(R.bg);
+  world.fog = R.fog ? new THREE.FogExp2(R.fog, 0.05) : null;
+  stageEl.style.background = of ? '' : R.bg;
+  placeSides(); // tinggi hook bisa berubah ikut gaya ruangan
+}
+queueMicrotask(() => { if (!roomWant) applyRoom('office'); });
+
+
+
+// =====================================================================
+//  KARAKTER
+// =====================================================================
+const SEAT_ROOT_Y = 0.45 - 0.75; // pinggul di 0.75 kalau berdiri, 0.45 kalau duduk
+const HEAD_Y = 1.78, HEAD_R = 0.3;
+const SKINS = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+const HAIRS = ['#2b1b12', '#111111', '#5a3a22', '#a0522d', '#d4a017', '#6c5ce7', '#c0392b'];
+const SHIRTS = ['#3a86ff', '#ff006e', '#06d6a0', '#ffbe0b', '#8338ec', '#fb5607', '#118ab2', '#ef476f', '#2a9d8f', '#cfe8b8'];
+const PANTS = ['#264653', '#2b2d42', '#3d405b', '#5c4033', '#1d3557'];
+function hash(str) { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function lookFor(name) {
+  const h = hash(name);
+  const L = { skin: SKINS[h % 5], hair: HAIRS[(h >>> 3) % 7], shirt: SHIRTS[(h >>> 6) % 10], pants: PANTS[(h >>> 9) % 5], long: (h >>> 12) % 3 === 0 };
+  // kostum: tiap nama dapat kombinasi topi + aksesoris sendiri (tetap sama tiap kali dia muncul)
+  let k = hash(`${name}~kostum`); // diaduk biar bit-nya rata (hash biasa bikin kostum kembar-kembar)
+  k = Math.imul(k ^ (k >>> 16), 0x85ebca6b) >>> 0; k = Math.imul(k ^ (k >>> 13), 0xc2b2ae35) >>> 0; k = (k ^ (k >>> 16)) >>> 0;
+  L.hat = HATS[k % HATS.length];
+  L.hatColor = HAT_COLORS[(k >>> 4) % HAT_COLORS.length];
+  if (L.hatColor === L.shirt) L.hatColor = '#f4f4f4';
+  L.glasses = (k >>> 8) % 4 === 0;
+  L.scarf = (k >>> 10) % 4 === 0 ? SHIRTS[(k >>> 20) % 10] : null;
+  L.phones = !L.hat || L.hat === 'cap' || L.hat === 'headband' ? (k >>> 12) % 4 === 0 : false;
+  L.bag = (k >>> 15) % 3 === 0 ? PANTS[(k >>> 24) % 5] : null;
+  L.bow = L.long && !L.hat && (k >>> 17) % 2 === 0;
+  return L;
+}
+const HATS = [null, 'cap', 'beanie', 'bucket', 'straw', 'headband', 'party', 'cap', 'beanie', null, 'cowboy', 'bucket'];
+const HAT_COLORS = ['#e63946', '#1d3557', '#ffbe0b', '#2a9d8f', '#8338ec', '#f4f4f4', '#ff7a00', '#111111', '#06d6a0', '#ff006e'];
+
+// ekspresi digambar ke tekstur kecil (di-cache), ditempel di muka
+const faceCache = new Map();
+function faceTex(eyes, mouth, L) {
+  const key = [eyes, mouth, L.skin, L.glasses ? 1 : 0, L.lips || ''].join('|');
+  let t = faceCache.get(key);
+  if (t) return t;
+  t = canvasTex(128, 128, (x) => {
+    x.fillStyle = L.skin; x.fillRect(0, 0, 128, 128);
+    const EY = 64, ink = '#1d1d24';
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    const stroke = (col, w, fn) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); fn(); x.stroke(); };
+    for (const [i, cx] of [[0, 42], [1, 86]]) {
+      const inner = i === 0 ? 1 : -1; // arah ke tengah muka
+      switch (eyes) {
+        case 'closed': stroke(ink, 4, () => x.arc(cx, EY - 4, 8, 0.15 * PI, 0.85 * PI)); break;
+        case 'happy': stroke(ink, 4.5, () => x.arc(cx, EY + 5, 8, 1.15 * PI, 1.85 * PI)); break;
+        case 'heart':
+          x.fillStyle = '#e63946'; x.beginPath();
+          x.moveTo(cx, EY + 9); x.bezierCurveTo(cx - 14, EY - 1, cx - 7, EY - 13, cx, EY - 5); x.bezierCurveTo(cx + 7, EY - 13, cx + 14, EY - 1, cx, EY + 9); x.fill();
+          break;
+        case 'squint':
+          stroke(ink, 4, () => { x.moveTo(cx - 7, EY); x.lineTo(cx + 7, EY); });
+          stroke(ink, 4, () => { x.moveTo(cx - 9 * inner, EY - 15); x.lineTo(cx + 9 * inner, EY - 9); });
+          break;
+        case 'sad':
+          x.fillStyle = ink; x.beginPath(); x.ellipse(cx, EY + 1, 5, 6.5, 0, 0, PI * 2); x.fill();
+          stroke(ink, 3.5, () => { x.moveTo(cx - 9 * inner, EY - 9); x.lineTo(cx + 9 * inner, EY - 15); });
+          if (i === 0) { x.fillStyle = '#5dade2'; x.beginPath(); x.ellipse(cx - 4, EY + 14, 3.5, 5.5, 0, 0, PI * 2); x.fill(); }
+          break;
+        case 'wide':
+          x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, EY, 10, 0, PI * 2); x.fill();
+          stroke(ink, 2.5, () => x.arc(cx, EY, 10, 0, PI * 2));
+          x.fillStyle = ink; x.beginPath(); x.arc(cx, EY, 4, 0, PI * 2); x.fill();
+          break;
+        default:
+          x.fillStyle = ink; x.beginPath(); x.ellipse(cx, EY, 6, 8.5, 0, 0, PI * 2); x.fill();
+          x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + 2, EY - 3, 2.2, 0, PI * 2); x.fill();
+      }
+    }
+    if (eyes === 'heart' || eyes === 'happy') {
+      x.fillStyle = '#ff8fa366';
+      x.beginPath(); x.ellipse(28, 84, 10, 6, 0, 0, PI * 2); x.ellipse(100, 84, 10, 6, 0, 0, PI * 2); x.fill();
+    }
+    if (L.glasses) {
+      x.strokeStyle = '#2a1a12'; x.lineWidth = 3.5; x.fillStyle = '#cfe9ff44';
+      for (const cx of [42, 86]) { x.beginPath(); x.roundRect(cx - 14, EY - 12, 28, 24, 7); x.fill(); x.stroke(); }
+      x.beginPath(); x.moveTo(56, EY - 3); x.lineTo(72, EY - 3); x.stroke();
+    }
+    stroke(shade(L.skin, -40), 3, () => x.arc(64, 80, 4, 0.1 * PI, 0.9 * PI));
+    const lips = L.lips || shade(L.skin, -75);
+    switch (mouth) {
+      case 'open':
+        x.fillStyle = '#5a1d1d'; x.beginPath(); x.ellipse(64, 98, 10, 8, 0, 0, PI * 2); x.fill();
+        x.fillStyle = '#e86a6a'; x.beginPath(); x.ellipse(64, 102, 6, 3, 0, 0, PI * 2); x.fill();
+        break;
+      case 'smile': stroke(lips, 4.5, () => x.arc(64, 88, 12, 0.2 * PI, 0.8 * PI)); break;
+      case 'frown': stroke(lips, 4.5, () => x.arc(64, 108, 11, 1.2 * PI, 1.8 * PI)); break;
+      default: stroke(lips, 4.5, () => { x.moveTo(57, 97); x.lineTo(71, 97); });
+    }
+  }).tex;
+  faceCache.set(key, t);
+  return t;
+}
+
+// patch bola di bagian depan kepala buat tempat tekstur muka
+const faceGeo = new THREE.SphereGeometry(HEAD_R * 1.006, 20, 14, PI / 2 - 0.95, 1.9, PI / 2 - 0.75, 1.5);
+const hairGeo = new THREE.SphereGeometry(HEAD_R * 1.07, 16, 8, 0, PI * 2, 0, PI * 0.55);
+const crownGeo = new THREE.CylinderGeometry(0.17, 0.2, 0.16, 6, 1, true);
+const shadowT = canvasTex(64, 64, (x) => {
+  const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#000000aa'); gr.addColorStop(1, '#00000000');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+});
+const shadowMat = new THREE.MeshBasicMaterial({ map: shadowT.tex, transparent: true, depthWrite: false });
+const shadowGeo = new THREE.PlaneGeometry(0.9, 0.9);
+
+function makeChar(L) {
+  if (['dukun', 'warung', 'curhat'].includes(scene.room)) {
+    const c = makeRamalanCharacter(L, { compact: scene.room !== 'dukun' && !L.host });
+    c.shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    c.shadow.rotation.x = -PI / 2;
+    c.root.add(c.shadow);
+    world.add(c.root);
+    return c;
+  }
+  const root = new THREE.Group();
+  const body = new THREE.Group(); root.add(body);
+  const pants = mat(L.pants), shirt = mat(L.shirt), skin = mat(L.skin), sleeve = mat(shade(L.shirt, -22)), hairM = mat(L.hair);
+  const legs = [-1, 1].map((s) => {
+    const hip = new THREE.Group(); hip.position.set(s * 0.12, 0.75, 0); body.add(hip);
+    M(capG(0.09, 0.2), pants, 0, -0.17, 0, hip);
+    const knee = new THREE.Group(); knee.position.y = -0.36; hip.add(knee);
+    M(capG(0.085, 0.2), pants, 0, -0.17, 0, knee);
+    M(boxG(0.16, 0.09, 0.26), '#2b2b33', 0, -0.345, 0.05, knee);
+    return { hip, knee };
+  });
+  const torso = M(capG(0.25, 0.3), shirt, 0, 1.12, 0, body);
+  torso.scale.set(1, 1, 0.78);
+  M(cylG(0.12, 0.15, 0.08, 10), '#f4f4f4', 0, 1.47, 0.02, body);
+  const arms = [-1, 1].map((s) => {
+    const sh = new THREE.Group(); sh.position.set(s * 0.3, 1.36, 0); body.add(sh);
+    M(capG(0.078, 0.3), sleeve, 0, -0.23, 0, sh);
+    const hand = M(sphG(0.09), skin, 0, -0.47, 0, sh);
+    const prop = new THREE.Group(); prop.position.set(0, -0.06, 0.06); hand.add(prop);
+    return { sh, hand, prop, s };
+  });
+  const head = new THREE.Group(); head.position.y = HEAD_Y; body.add(head);
+  M(sphG(HEAD_R), skin, 0, 0, 0, head);
+  const faceMat = new THREE.MeshLambertMaterial({ map: faceTex('normal', 'line', L) });
+  head.add(new THREE.Mesh(faceGeo, faceMat));
+  M(sphG(0.065), skin, -0.29, -0.02, 0, head); M(sphG(0.065), skin, 0.29, -0.02, 0, head);
+  const hair = new THREE.Mesh(hairGeo, hairM); hair.rotation.x = -0.45; head.add(hair);
+  if (L.long) M(boxG(0.58, 0.55, 0.26), hairM, 0, -0.22, -0.16, head);
+  if (L.bun) { M(sphG(0.15), hairM, 0, 0.24, -0.22, head); M(boxG(0.32, 0.03, 0.03), '#d4a017', 0, 0.26, -0.25, head); }
+  if (L.hat === 'wizard') { // topi penyihir kerucut bertabur bintang, ujungnya nekuk
+    const hc = L.hatColor || '#24205e';
+    const hatM = new THREE.MeshLambertMaterial({ map: starryTex(hc, L.starColor || '#ffd166', 128, 9, 11).tex });
+    const hat = new THREE.Group(); hat.position.set(0, 0.17, -0.02); hat.rotation.x = -0.1; head.add(hat);
+    M(new THREE.CylinderGeometry(0.56, 0.56, 0.025, 28), hatM, 0, 0, 0, hat);
+    M(new THREE.CylinderGeometry(0.17, 0.31, 0.5, 20), hatM, 0, 0.26, 0, hat);
+    M(new THREE.CylinderGeometry(0.315, 0.32, 0.07, 20), L.starColor || '#ffd166', 0, 0.05, 0, hat);
+    const bend = new THREE.Group(); bend.position.y = 0.5; bend.rotation.z = -0.55; hat.add(bend);
+    M(new THREE.ConeGeometry(0.17, 0.5, 18), hatM, 0, 0.25, 0, bend);
+    M(sphG(0.045), new THREE.MeshBasicMaterial({ color: L.starColor || '#ffd166' }), 0, 0.5, 0, bend);
+    M(new THREE.CircleGeometry(0.07, 5), new THREE.MeshBasicMaterial({ color: L.starColor || '#ffd166' }), 0, 0.27, 0.25, hat).rotation.x = -0.25;
+  }
+  if (L.hat === 'peci') { // peci hitam beludru
+    const pc = M(new THREE.CylinderGeometry(0.255, 0.275, 0.2, 20), mat(L.hatColor || '#1b1b1f'), 0, 0.2, -0.03, head);
+    pc.scale.z = 0.86; pc.rotation.x = -0.12;
+  }
+  if (L.mustache && !L.beard) for (const s of [-1, 1]) { // kumis tipis aja
+    const m = M(capG(0.025, 0.1), mat(L.mustache, true), s * 0.065, -0.095, 0.285, head);
+    m.rotation.z = s * -1.75; m.rotation.y = s * 0.3;
+  }
+  if (L.beard) { // jenggot panjang + kumis
+    const bm = mat(L.beard, true);
+    const beard = M(new THREE.ConeGeometry(0.19, 0.55, 10), bm, 0, -0.5, 0.12, head);
+    beard.rotation.x = PI - 0.2; // ujung jenggot agak maju, alas kerucut nyembunyi di bawah dagu
+    for (const s of [-1, 1]) { // kumis melengkung di bawah mulut, nggak nutup muka
+      const m = M(capG(0.03, 0.13), bm, s * 0.08, -0.2, 0.25, head);
+      m.rotation.z = s * -1.9; m.rotation.y = s * 0.3;
+    }
+  }
+  const hatG = addCostume(L, head, body);
+  const crown = new THREE.Mesh(crownGeo, mat('#ffd166', true)); crown.position.y = 0.36; crown.visible = false; head.add(crown);
+  M(sphG(0.03), '#e63946', 0, 0.36, 0.19, head).visible = false;
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.rotation.x = -PI / 2; root.add(shadow);
+  world.add(root);
+  return { root, body, legs, arms, head, faceMat, crown, hatG, shadow, look: L, face: '', props: {}, phase: 0, seed: Math.random() * 10, path: [], targetRot: 0 };
+}
+
+// topi & aksesoris penonton / cameo. Topi di grup sendiri: disembunyikan kalau lagi pakai mahkota VIP.
+const halfSph = (r) => geo(`h${r}`, () => new THREE.SphereGeometry(r, 16, 8, 0, PI * 2, 0, PI * 0.5));
+function addCostume(L, head, body) {
+  const hatG = new THREE.Group(); head.add(hatG);
+  const hc = mat(L.hatColor || '#e63946');
+  switch (L.hat) {
+    case 'cap': {
+      M(halfSph(0.335), hc, 0, 0.08, 0, hatG);
+      const brim = M(boxG(0.34, 0.025, 0.26), hc, 0, 0.1, 0.33, hatG); brim.rotation.x = 0.12;
+      M(sphG(0.035), mat(shade(L.hatColor || '#e63946', -40)), 0, 0.42, 0, hatG);
+      break;
+    }
+    case 'beanie': {
+      const b = M(halfSph(0.34), hc, 0, 0.06, -0.01, hatG); b.scale.y = 1.2;
+      M(cylG(0.345, 0.345, 0.09, 18), mat(shade(L.hatColor || '#e63946', -30)), 0, 0.09, -0.01, hatG);
+      M(sphG(0.075), '#f4f4f4', 0, 0.5, -0.01, hatG);
+      break;
+    }
+    case 'bucket':
+      M(cylG(0.28, 0.33, 0.22, 18), hc, 0, 0.25, -0.01, hatG);
+      M(cylG(0.48, 0.48, 0.02, 22), hc, 0, 0.14, -0.01, hatG);
+      break;
+    case 'straw': // caping
+      M(geo('caping', () => new THREE.ConeGeometry(0.62, 0.3, 22)), '#e3c16f', 0, 0.33, -0.01, hatG);
+      break;
+    case 'cowboy': {
+      M(cylG(0.24, 0.28, 0.26, 16), mat('#8b5a2b'), 0, 0.3, -0.01, hatG);
+      const br = M(cylG(0.52, 0.52, 0.025, 22), mat('#8b5a2b'), 0, 0.17, -0.01, hatG); br.scale.z = 0.8;
+      M(cylG(0.285, 0.285, 0.05, 16), hc, 0, 0.2, -0.01, hatG);
+      break;
+    }
+    case 'headband':
+      M(geo('band', () => new THREE.CylinderGeometry(0.325, 0.325, 0.07, 20, 1, true)), hc, 0, 0.13, 0, hatG);
+      break;
+    case 'party': {
+      const c = M(geo('party', () => new THREE.ConeGeometry(0.15, 0.42, 14)), hc, 0.05, 0.48, 0, hatG); c.rotation.z = -0.2;
+      M(sphG(0.05), '#ffd166', 0.1, 0.7, 0, hatG);
+      break;
+    }
+    case 'chef': {
+      M(cylG(0.24, 0.22, 0.26, 16), '#ffffff', 0, 0.3, -0.01, hatG);
+      const pf = M(sphG(0.3), '#ffffff', 0, 0.5, -0.01, hatG); pf.scale.y = 0.6;
+      break;
+    }
+  }
+  if (L.phones) {
+    M(geo('phband', () => new THREE.TorusGeometry(0.34, 0.03, 6, 20, PI)), '#222228', 0, 0, 0, hatG);
+    for (const s of [-1, 1]) M(cylG(0.1, 0.1, 0.08, 12), L.hatColor || '#e63946', s * 0.33, -0.02, 0, hatG).rotation.z = PI / 2;
+  }
+  if (L.bow) for (const s of [-1, 1]) {
+    const b = M(geo('bow', () => new THREE.ConeGeometry(0.07, 0.14, 8)), '#ff4d8d', s * 0.08, 0.28, -0.2, head);
+    b.rotation.z = s * PI / 2;
+  }
+  if (L.nose) M(sphG(0.06), '#ff2a2a', 0, -0.03, 0.31, head);
+  if (L.scarf) {
+    const sc = mat(L.scarf);
+    M(geo('scarf', () => new THREE.TorusGeometry(0.17, 0.06, 8, 18)), sc, 0, 1.47, 0.01, body).rotation.x = PI / 2;
+    M(boxG(0.11, 0.32, 0.05), sc, 0.1, 1.3, 0.2, body).rotation.z = 0.12;
+  }
+  if (L.bag) {
+    M(boxG(0.36, 0.42, 0.18), mat(L.bag), 0, 1.12, -0.27, body);
+    M(boxG(0.28, 0.14, 0.04), mat(shade(L.bag, 25)), 0, 1.02, -0.37, body);
+  }
+  return hatG;
+}
+function dropChar(c) {
+  world.remove(c.root);
+  c.dispose?.();
+  c.faceMat?.dispose();
+}
+
+// properti di tangan (dibuat saat dibutuhkan)
+const galonMat = new THREE.MeshLambertMaterial({ color: '#7cc6ff', transparent: true, opacity: 0.8 });
+function propMesh(c, kind) {
+  if (c.props[kind]) return c.props[kind];
+  const g = new THREE.Group();
+  const P = c.arms[1].prop;
+  if (kind === 'belanja') {
+    const bag = makeBlackBag();
+    bag.position.set(.025, -.40, -.045);
+    g.add(bag);
+  }
+  if (kind === 'mug') { M(cylG(0.065, 0.06, 0.14, 10), '#ffffff', 0, 0.02, 0.02, g); M(cylG(0.056, 0.056, 0.01, 10), '#6f4e37', 0, 0.09, 0.02, g); }
+  if (kind === 'phone') { M(boxG(0.1, 0.18, 0.02), '#15151a', 0, 0.06, 0.04, g); M(boxG(0.085, 0.15, 0.005), new THREE.MeshBasicMaterial({ color: '#7fd8ff' }), 0, 0.06, 0.052, g); }
+  if (kind === 'file') M(boxG(0.025, 0.2, 0.01), '#c9c9c9', 0, 0.09, 0.02, g);
+  if (kind === 'box') { M(boxG(0.34, 0.24, 0.28), '#c08a4a', 0, 0.02, 0.14, g); M(boxG(0.35, 0.05, 0.06), '#e9d6a7', 0, 0.02, 0.14, g); }
+  if (kind === 'galon') { // galon dipanggul di depan dada
+    M(cylG(0.13, 0.13, 0.34, 14), galonMat, 0, 0.06, 0.16, g);
+    M(cylG(0.05, 0.13, 0.07, 14), galonMat, 0, 0.26, 0.16, g);
+    M(cylG(0.045, 0.045, 0.04, 10), '#1d4ed8', 0, 0.31, 0.16, g);
+  }
+  if (kind === 'bowl') { M(cylG(0.13, 0.08, 0.1, 12), '#f4f4f4', 0, 0.02, 0.1, g); M(cylG(0.12, 0.12, 0.01, 12), '#b5651d', 0, 0.065, 0.1, g); }
+  if (kind === 'stamp') { M(cylG(0.07, 0.07, 0.05, 10), '#c0392b', 0, -0.1, 0, g); M(cylG(0.025, 0.025, 0.1, 8), '#7b241c', 0, -0.03, 0, g); }
+  P.add(g);
+  c.props[kind] = g;
+  return g;
+}
+
+// pose tangan: [putar ke depan, buka ke samping]
+const ARM = {
+  cashier: [-.97, .48], down: [0, 0.12], lap: [-0.6, 0.05], desk: [-1.15, 0.05], type: [-1.15, 0.05], up: [-2.9, 0.35],
+  mug: [-2.35, -0.5], phone: [-1.75, -0.45], carry: [-1.35, 0.15], file: [-1.5, -0.5], stampUp: [-2.85, 0.05], stampDown: [-1.0, 0.05], wave: [-2.6, 0.7],
+};
+const PROP_FOR = { mug: 'mug', phone: 'phone', file: 'file', stampUp: 'stamp', stampDown: 'stamp' };
+
+function setArm(c, i, pose, t) {
+  const a = c.arms[i];
+  let [rx, rz] = ARM[pose] || ARM.down;
+  if (pose === 'cashier') rx += Math.sin(t * 16) * .055;
+  if (pose === 'type') rx += Math.sin(t * 20 + i * 2) * 0.08;
+  if (pose === 'wave') rz += Math.sin(t * 9) * 0.3;
+  a.sh.rotation.x = rx;
+  a.sh.rotation.z = a.s * rz;
+  a.prop.rotation.x = -rx; // properti tetap tegak
+  if (i === 1) {
+    const want = pose === 'carry' ? (c.carryProp || 'box') : PROP_FOR[pose];
+    for (const [k, m] of Object.entries(c.props)) m.visible = k === want;
+    if (want) propMesh(c, want).visible = true;
+  }
+}
+
+// p: { mode: stand|walk|sit, arm (tangan kanan layar), armO, eyes, mouth, bob, slump, headY, headX }
+function pose(c, p, t) {
+  const sit = p.mode === 'sit';
+  c.root.position.y = sit ? SEAT_ROOT_Y : 0;
+  if (sit) {
+    for (const l of c.legs) { l.hip.rotation.x = -PI / 2; l.knee.rotation.x = PI / 2; }
+  } else if (p.mode === 'walk') {
+    const w = Math.sin(c.phase) * 0.55;
+    c.legs[0].hip.rotation.x = w; c.legs[1].hip.rotation.x = -w;
+    c.legs[0].knee.rotation.x = Math.max(0, -w) * 1.2; c.legs[1].knee.rotation.x = Math.max(0, w) * 1.2;
+  } else {
+    for (const l of c.legs) { l.hip.rotation.x = 0; l.knee.rotation.x = 0; }
+  }
+  const stride = Math.sin(c.phase);
+  const lift = c.followPose ? .036*stride*stride : Math.abs(stride)*.05;
+  c.body.position.y = (p.bob || 0) + (p.mode === 'walk' ? lift : 0);
+  if (c.followPose) c.head.position.y = 1.8 + Math.sin(t*2.15+c.seed)*.006;
+  if (p.mode === 'walk' && !p.arm) {
+    const w = Math.sin(c.phase) * 0.5;
+    c.arms[0].sh.rotation.set(-w, 0, -0.1);
+    c.arms[1].sh.rotation.set(c.shopping ? w * .38 : w, 0, c.shopping ? .29 : .1);
+    for (const m of Object.values(c.props)) m.visible = false;
+    if (c.shopping) propMesh(c, 'belanja').visible = true;
+  } else {
+    setArm(c, 1, p.arm || 'down', t);
+    setArm(c, 0, p.armO || p.arm || 'down', t);
+  }
+  c.head.rotation.x = (p.slump ? 0.4 : 0) + (p.headX || 0);
+  c.head.rotation.y = p.headY || 0;
+  c.body.rotation.z = p.sway || 0;
+  // kedip sesekali
+  let eyes = p.eyes || 'normal';
+  if (eyes === 'normal' && (t + c.seed) % 3.7 < 0.12) eyes = 'closed';
+  const key = `${eyes}|${p.mouth || 'line'}`;
+  if (c.followPose) c.followPose(t,eyes,p.mouth || 'line');
+  else if (key !== c.face) {
+    c.face = key;
+    c.faceMat.map = faceTex(eyes, p.mouth || 'line', c.look);
+  }
+  c.shadow.position.y = -c.root.position.y + 0.012;
+  c.crown.visible = Boolean(p.crown);
+  if (c.hatG) c.hatG.visible = !p.crown;
+}
+
+// jalan mengikuti titik-titik; return true kalau masih jalan
+function walkTo(c, pts, speed = 2.0, onArrive = null) { c.path = pts.map((q) => [...q]); c.speed = speed; c.onArrive = onArrive; }
+function stepChar(c, dt) {
+  const r = c.root.position;
+  if (c.rising > 0) {
+    c.rising -= dt;
+    return true;
+  }
+  if (c.path.length) {
+    const [tx, tz] = c.path[0];
+    const dx = tx - r.x, dz = tz - r.z, d = Math.hypot(dx, dz), step = c.speed * dt;
+    if (d <= step) {
+      r.x = tx; r.z = tz; c.path.shift();
+      if (!c.path.length) { const f = c.onArrive; c.onArrive = null; if (f) f(); }
+    } else {
+      r.x += (dx / d) * step; r.z += (dz / d) * step;
+      c.targetRot = Math.atan2(dx, dz);
+    }
+    c.phase += dt * (c.followPose ? 3.65 : 4.5) * c.speed;
+  }
+  let diff = c.targetRot - c.root.rotation.y;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  c.root.rotation.y += diff * (c.followPose || c.cat ? 1-Math.exp(-9*dt) : Math.min(1, dt * 10));
+  return c.path.length > 0;
+}
+
+// =====================================================================
+//  STATE + ANIMASI
+// =====================================================================
+const SHOTS = {
+  hrd: { p: [0, 1.7, 2.75], t: [0, 1.25, -0.75] },
+  duo: { p: [0.8, 2.05, 4.4], t: [0.8, 1.15, -0.35] },
+  room: { p: [-0.4, 3.3, 9.0], t: [-0.4, 1.05, -1.6] },
+};
+const camPos = new THREE.Vector3(...SHOTS.hrd.p), camTgt = new THREE.Vector3(...SHOTS.hrd.t);
+const tmpV = new THREE.Vector3();
+let shot = 'hrd';
+let shake = 0;
+let scene = { npc: { name: 'HRD', look: {} }, idleLines: [], gagLines: [], verdicts: {} };
+let paused = false, hostLive = false;
+let firstState = true;
+
+const onPorch = () => scene.room === 'curhat';
+let hrdLookKey = '';
+let hrdChar = null;
+function ensureHrd() {
+  const look = { skin: '#f1c27d', hair: '#3a2418', shirt: '#8e3b8a', pants: '#3b2b4a', ...(scene.npc.look || {}) };
+  const key = JSON.stringify([scene.room,look]);
+  if (key === hrdLookKey) return;
+  hrdLookKey = key;
+  if (hrdChar) dropChar(hrdChar);
+  hrdChar = makeChar(scene.room === 'warung' ? { ...look, cashier: true, host: true } : { ...look, host: true });
+  hrdChar.root.position.set(HRD_POS.x, 0, HRD_POS.z);
+  hrdChar.root.rotation.y = onPorch() ? HOST_TURN : 0;
+}
+ensureHrd();
+
+const hrd = { gag: 'none', until: 0, nextSfx: 0, talking: false, stamp: 0, stampDone: false, approved: false, nextMutter: performance.now() + 6000 };
+let visitor = null;            // yang sedang dilayani
+const waiting = new Map();     // ticket -> karakter yang antri
+const leavers = [];            // yang lagi jalan keluar
+const guests = [];             // penonton yang lagi disapa (nongol di pintu, dadah)
+let eventEnd = 0;              // event Cuti Bersama (performance.now)
+let nextConfetti = 0;
+
+const GAGS = {
+  coffee: { arm: 'mug', armO: 'desk', eyes: 'closed', sfx: ['SLURRP~', 'sruuup', 'ahh...'] },
+  phone: { arm: 'phone', armO: 'desk', eyes: 'normal', headX: 0.25, sfx: ['*scroll*', 'hihihi', 'ting!', 'arisan...'] },
+  nails: { arm: 'file', armO: 'desk', eyes: 'squint', sfx: ['srek srek', 'srek~'] },
+  type: { arm: 'type', armO: 'type', eyes: 'normal', sfx: ['tak tik tuk', 'TAK TAK', 'ctrl+s!'] },
+  sleep: { arm: 'desk', armO: 'desk', eyes: 'closed', headX: 0.45, sfx: ['zzz', 'Zzz..', 'ngorok~'] },
+  glare: { arm: 'desk', armO: 'desk', eyes: 'squint', headY: 0.55, sfx: ['hmm...', '...', 'curiga'] },
+  // teras curhat: menyimak, bukan iseng
+  simak: { arm: 'lap', armO: 'lap', eyes: 'normal', headX: 0.08, headY: 0.4, sfx: ['hmm...', 'iya...', 'terus?'] },
+  seduh: { arm: 'mug', armO: 'lap', eyes: 'closed', sfx: ['sruput...', 'ahh...'] },
+  // khusus ruangan dukun
+  gaze: { arm: 'desk', armO: 'desk', eyes: 'closed', headX: 0.3, sfx: ['ommm...', 'hmmm...', 'terawang...', 'kelihatan...'] },
+  chant: { arm: 'up', armO: 'up', eyes: 'closed', sfx: ['simsalabim!', 'komat-kamit', 'hokus pokus...', 'jreng!'] },
+  brew: { arm: 'mug', armO: 'desk', eyes: 'closed', sfx: ['sruput kopi pahit', 'ahh...', 'kopi kembang'] },
+  // khusus warung
+  fan: { arm: 'file', armO: 'desk', eyes: 'squint', sfx: ['kipas-kipas', 'panas euy', 'wus wus'] },
+  count: { arm: 'type', armO: 'type', eyes: 'normal', headX: 0.35, sfx: ['seribu.. dua ribu..', 'cring cring', 'kurang gopek'] },
+  ngopi: { arm: 'mug', armO: 'desk', eyes: 'closed', sfx: ['sruput kopi sachet', 'ahh mantap', 'kopi item'] },
+  hp: { arm: 'phone', armO: 'desk', eyes: 'normal', headX: 0.25, sfx: ['*nonton sinetron*', 'hihi', 'ting! pesanan'] },
+  // khusus detektif fashion (pose maskot dipilih di rooms/detektif.js)
+  lup: { arm: 'desk', armO: 'desk', eyes: 'squint', sfx: ['hmm... sus', '*zoom in*', 'cek jahitan...', 'mencurigakan...'] },
+  kepo: { arm: 'phone', armO: 'desk', eyes: 'normal', headX: 0.25, sfx: ['*stalking OOTD*', 'scroll Pinterest', 'cek tren', 'save, save'] },
+  boba: { arm: 'mug', armO: 'desk', eyes: 'closed', sfx: ['sruput es kelapa', 'ahh seger', 'less sugar ya'] },
+};
+// gaya iseng per ruangan: [masuk, ditanya, nunggu putusan, sepi]
+const GAG_POOLS = {
+  office: { enter: ['phone', 'coffee', 'nails', 'type'], seated: ['glare', 'coffee', 'phone', 'type'], verdict: ['glare', 'coffee'], idle: ['coffee', 'phone', 'nails', 'type', 'sleep', 'sleep'] },
+  dukun: { enter: ['gaze', 'chant', 'brew'], seated: ['gaze', 'glare', 'chant'], verdict: ['gaze', 'glare'], idle: ['gaze', 'chant', 'brew', 'sleep', 'gaze'] },
+  warung: { enter: ['hp', 'fan', 'ngopi'], seated: ['count', 'glare', 'fan'], verdict: ['count', 'glare'], idle: ['fan', 'hp', 'ngopi', 'count', 'sleep', 'sleep'] },
+  curhat: { enter: ['simak'], seated: ['simak', 'simak', 'seduh'], verdict: ['simak'], idle: ['seduh', 'simak'] },
+  detektif: { enter: ['kepo', 'lup', 'boba'], seated: ['lup', 'glare', 'kepo'], verdict: ['lup', 'glare'], idle: ['boba', 'kepo', 'lup', 'sleep', 'kepo'] },
+};
+function startGag(now, pool) {
+  hrd.gag = pick(pool);
+  hrd.until = now + rnd(2500, 5000);
+  hrd.nextSfx = now + 200;
+}
+function setShot(name) { if ((orb.active && name !== "ball") || hug.active) return; shot = name; } // lagi zoom bola: jangan diganggu
+
+// Dukun: hasil ramalan dibacakan -> kamera zoom ke bola kristal, foto profil penonton muncul di dalamnya.
+// Balik ke shot biasa begitu suara jawabannya selesai (lihat playNext) atau paling lama 25 detik.
+// Kartu berputar masuk + kilau, sama seperti kartu ikan Galatama.
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function flipIn(wrap) {
+  const foil = wrap.querySelector('.foil');
+  foil.classList.remove('glint'); void foil.offsetWidth; foil.classList.add('glint');
+  if (!calmMotion.matches) foil.animate([
+    { opacity: 0, transform: 'perspective(700px) rotateY(-50deg) scale(.65) translateY(10%)' },
+    { opacity: 1, transform: 'perspective(700px) rotateY(4deg) scale(1.035)', offset: .65 },
+    { opacity: 1, transform: 'none' },
+  ], { duration: 480, easing: 'ease-out' });
+}
+// Curhat: selesai dijawab, kamera menengok langit yang sudah cerah lalu Kartu Pelukan muncul.
+const hug = { active: false, ticket: null, timers: [] };
+// Lampion semangat: dikumpulkan selama tamu dilayani, diterbangkan saat kamera sampai di langit.
+const lamp = { ticket: null, names: [], tags: [], sky: false };
+const hugFrom = () => {
+  const host = lastState?.scenario?.npc?.name || 'Om Sans', n = lamp.ticket === hug.ticket ? lamp.names.length : 0;
+  return n ? `Peluk jauh dari ${host} dan ${n} penonton` : `Peluk jauh dari ${host}`;
+};
+function addLantern(m) {
+  if (lamp.ticket !== m.ticket) { lamp.ticket = m.ticket; lamp.names = []; }
+  lamp.names.push(m.name);
+  if (!lamp.sky || hug.ticket !== m.ticket) return;
+  flyLantern(m.name);
+  $('hugCard').querySelector('small').textContent = hugFrom();
+}
+function flyLantern(name) {
+  const i = roomObj?.launch?.() ?? -1;
+  if (i < 0) return;
+  const el = document.createElement('div');
+  el.className = 'ltag'; el.textContent = name;
+  $('lanterns').append(el);
+  lamp.tags.push({ el, i, w: el.offsetWidth });
+}
+function placeLanterns() {
+  for (const { el, i, w } of lamp.tags) {
+    const p = roomObj.lanternAt(i), s = toScreen(tmpOrb.set(p.x, p.y - 0.17, p.z));
+    el.style.transform = `translate(${Math.round(s.x - w / 2)}px, ${Math.round(s.y)}px)`;
+  }
+}
+function clearLanterns() {
+  lamp.sky = false; lamp.tags = [];
+  $('lanterns').replaceChildren();
+  roomObj?.clearLanterns?.();
+}
+window.__lampion = (...names) => names.forEach((name) => addLantern({ ticket: hug.ticket, name }));
+function startHug(v, text) {
+  if (hug.ticket === v.ticket || !roomObj?.shots?.sky) return;
+  setShot('sky');
+  hug.active = true; hug.ticket = v.ticket;
+  document.body.classList.add('sky');
+  const el = $('hugCard'), to = el.querySelector('.to');
+  to.querySelector('.shop-photo')?.remove();
+  to.prepend(shopPhoto(v.name, v.avatar));
+  to.querySelector('b').textContent = `Buat ${v.name || 'kamu'}`;
+  el.querySelector('p').textContent = text;
+  el.querySelector('small').textContent = hugFrom();
+  hug.timers = [
+    setTimeout(() => {
+      lamp.sky = true;
+      if (lamp.ticket === v.ticket) lamp.names.slice(0, 11).forEach((n, i) => hug.timers.push(setTimeout(() => flyLantern(n), i * 110)));
+      el.querySelector('small').textContent = hugFrom();
+    }, 1000),
+    setTimeout(() => { el.classList.add('on'); flipIn(el); }, 1000),
+    setTimeout(endHug, 5300),
+  ];
+}
+function endHug() {
+  if (!hug.active) return;
+  hug.timers.forEach(clearTimeout);
+  clearLanterns();
+  hug.active = false;
+  shot = visitor ? 'duo' : 'hrd';
+  document.body.classList.remove('sky');
+  const el = $('hugCard');
+  const close = () => { if (!hug.active) el.classList.remove('on'); };
+  if (calmMotion.matches || !el.classList.contains('on')) return close();
+  el.firstElementChild.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.87) translateY(-6%)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' })
+    .finished.then((a) => { close(); a.cancel(); }).catch(close);
+}
+window.__hug = (text = 'Capek bukan berarti kalah.', name = 'Tes Penonton') => startHug({ ticket: `tes-${Date.now()}`, name, avatar: null }, text);
+// kelangkaan khodam: tetap sama untuk nama khodam yang sama, tidak dipengaruhi gift
+const GRADES = [[50, 'C', '#cfe3ea'], [80, 'B', '#5ff0a8'], [95, 'R', '#c58cff'], [100, 'SR', '#ffd75e']];
+function khodamGrade(name) {
+  let h = 2166136261;
+  for (const ch of name.toLowerCase().trim()) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  h ^= h >>> 15;
+  const n = (h >>> 0) % 100;
+  return GRADES.find(([max]) => n < max);
+}
+const orb = { active: false, ticket: null, until: 0, doneTicket: null };
+const ORB_TITLE = { khodam: "KHODAM", jodoh: "TERAWANGAN JODOH", rezeki: "TERAWANGAN REZEKI", karier: "TERAWANGAN KARIER", sifat: "SIFAT ASLIMU", nasib: "PERTANDA MINGGU INI", solusi: "WANGSIT MBAH" };
+function startOrb(v) {
+  orb.ticket = v.ticket;
+  orb.active = true;
+  orb.until = performance.now() + (orb.doneTicket === v.ticket ? 4000 : 25000);
+  shot = "ball";
+  const el = $("orbFace"), pic = el.firstElementChild;
+  pic.style.backgroundImage = v.avatar ? `url("${v.avatar}")` : "";
+  pic.textContent = v.avatar ? "" : (v.name || "?").trim().charAt(0).toUpperCase();
+  el._x = el._y = el._d = null;
+  el.className = "orbface on";
+  document.body.classList.add("orb");
+  setTimeout(() => { if (orb.active && orb.ticket === v.ticket) el.classList.add("show"); }, 700); // nunggu kamera mendekat
+  // kartu hasil: judul ikut topik (tag TOPIK), isi = ringkasan terawangan (tag KARTU)
+  const card = $("orbCard"), kh = hrd.tags?.kartu || hrd.tags?.khodam;
+  card.className = "orbcard";
+  if (kh) {
+    const topik = String(hrd.tags?.topik || "").toLowerCase(), grade = topik === "khodam" ? khodamGrade(kh) : null;
+    const tint = grade?.[2] || roomObj.topicTint(hrd.tags), badge = card.querySelector(".grade");
+    card.querySelector("small span").textContent = ORB_TITLE[topik] || "TERAWANGAN MBAH";
+    badge.hidden = !grade; badge.textContent = grade?.[1] || "";
+    card.querySelector("b").textContent = kh;
+    card.style.setProperty('--tint', tint);
+    card.firstElementChild.style.setProperty('--foil', tint);
+    card.querySelector("em").textContent = `Untuk Kak ${(v.name || "").trim().split(/\s+/)[0].slice(0, 18)}`;
+    card._x = card._y = null;
+    card.classList.add("on");
+    setTimeout(() => { if (orb.active && orb.ticket === v.ticket) { card.classList.add("show"); flipIn(card); } }, 950);
+  }
+}
+function endOrb() {
+  if (!orb.active) return;
+  orb.active = false;
+  shot = visitor ? "duo" : "hrd";
+  const el = $("orbFace");
+  el.classList.remove("show");
+  $("orbCard").classList.remove("show");
+  document.body.classList.remove("orb");
+  setTimeout(() => { if (!orb.active) { el.className = "orbface"; $("orbCard").className = "orbcard"; } }, 1100);
+}
+const tmpOrb = new THREE.Vector3();
+function placeOrb() {
+  const el = $("orbFace");
+  if (!el.classList.contains("on") || !roomObj?.orb) return;
+  const { pos, r } = roomObj.orb;
+  const c = toScreen(pos), up = toScreen(tmpOrb.copy(pos).addScaledVector(camera.up, r));
+  const d = Math.round(Math.hypot(up.x - c.x, up.y - c.y) * 2 * 0.9);
+  const x = Math.round(c.x), y = Math.round(c.y);
+  if (el._x !== x) { el._x = x; el.style.left = `${x}px`; }
+  if (el._y !== y) { el._y = y; el.style.top = `${y}px`; }
+  if (el._d !== d) { el._d = d; el.style.width = el.style.height = `${d}px`; el.style.fontSize = `${Math.max(6, d / 10)}px`; }
+  const card = $("orbCard");
+  if (card.classList.contains("on")) {
+    const cy = Math.round(y + d * 0.62);
+    if (card._x !== x) { card._x = x; card.style.left = `${x}px`; }
+    if (card._y !== cy) { card._y = cy; card.style.top = `${cy}px`; }
+  }
+}
+// struk warung: muncul pas stempel kalau AI nyatat BARANG, hilang sendiri
+let notaTimer = 0;
+const rupiah = (n) => `Rp${Number(n || 0).toLocaleString("id-ID")}`;
+function showNota(v, ok, tags) {
+  const el = $("nota");
+  clearTimeout(notaTimer);
+  el.classList.remove("show");
+  if (!v || !tags?.barang) return;
+  const harga = parseInt(String(tags.harga || "").replace(/\D/g, ""), 10) || 0;
+  const utang = parseInt(String(tags.utang || "").replace(/\D/g, ""), 10) || 0;
+  const nama = (v.name || "").trim().split(/\s+/)[0].slice(0, 14);
+  const row = (a, b) => `<p><span>${esc(a)}</span><span>${esc(b)}</span></p>`;
+  el.innerHTML = `<h4>WARUNG SANTAI</h4><div style="text-align:center">buka 25 jam</div><hr>`
+    + row("Kak " + nama, new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }))
+    + row(tags.barang, ok ? (harga ? rupiah(harga) : "-") : "HABIS")
+    + (ok && !utang && harga ? row("Kembali", `permen ${1 + Math.floor(Math.random() * 3)}`) : "")
+    + (utang ? `<div class="utang">DICATAT DI BUKU UTANG<br>total ${esc(rupiah(tags.utangTotal || utang))}</div>` : "")
+    + `<hr><div style="text-align:center">hatur nuhun 🙏</div>`;
+  void el.offsetWidth;
+  el.classList.add("show");
+  notaTimer = setTimeout(() => el.classList.remove("show"), 6500);
+}
+window.__orb = (kartu = "Kucing Oren Rebahan", name = "Tes Penonton", topik = "khodam") => { hrd.tags = { kartu, topik }; startOrb({ ticket: `tes-${Date.now()}`, name, avatar: null }); }; // buat tes kartu khodam
+window.__nota = (tags, ok = true) => showNota({ name: "Tes Penonton" }, ok, tags); // buat tes struk
+window.__shot = setShot; // buat tes: __shot('room')
+window.__cameo = (id) => spawnCameo({ id, name: 'tes' }); // buat tes: __cameo('galon')
+window.__stamp = (ok = true, reason = "") => { roomObj?.onStamp?.(ok, reason); playSfx(ok ? 'ok' : 'no'); return roomObj?.fx; }; // buat tes efek ruangan + SFX
+
+// ---------- dunia 3D -> posisi HTML ----------
+function toScreen(p) {
+  tmpV.copy(p).project(camera);
+  return { x: (tmpV.x + 1) / 2 * stageW, y: (1 - tmpV.y) / 2 * stageH, behind: tmpV.z > 1 };
+}
+// ukuran balon diukur sekali tiap teks/kelasnya berubah (bukan tiap frame)
+function sizeOf(el) {
+  const key = el.className + '|' + el.textContent;
+  if (el._sizeKey !== key) { el._sizeKey = key; el._w = el.offsetWidth; el._h = el.offsetHeight; }
+  return el._w;
+}
+// clamp=true: balon tetap di dalam layar; false: label disembunyikan kalau di luar kamera
+function place(el, p, clamp = true, ax = 0.5) {
+  const s = toScreen(p);
+  const W = stageW, H = stageH;
+  let { x, y } = s;
+  if (!clamp) {
+    const out = s.behind || x < -20 || x > W + 20 || y < 0 || y > H;
+    if (el._out !== out) { el._out = out; el.style.display = out ? 'none' : ''; }
+    if (out) return;
+  } else {
+    const w = sizeOf(el), h = el._h;
+    x = Math.max(w * ax + 6, Math.min(W - w * (1 - ax) - 6, x));
+    y = Math.max(h + 8 + safeTop, Math.min(H - 6, y));
+  }
+  x = Math.round(x); y = Math.round(y);
+  if (el._x !== x) { el._x = x; el.style.left = `${x}px`; } // nulis style cuma kalau pindah
+  if (el._y !== y) { el._y = y; el.style.top = `${y}px`; }
+}
+const headTop = (c, up = 0.5) => c.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, up, 0));
+function sfx(text, p, big = false) {
+  const el = document.createElement('div');
+  el.className = `sfx${big ? ' big' : ''}`;
+  el.textContent = text;
+  $('fx').appendChild(el);
+  place(el, new THREE.Vector3(p[0] + rnd(-0.15, 0.15), p[1], p[2]));
+  setTimeout(() => el.remove(), 1300);
+}
+
+let mutterTimer = 0;
+function mutter(text, ms = 3200) {
+  if ($('say').classList.contains('show')) return; // lagi ngomong resmi, jangan numpuk
+  const el = $('mutter');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(mutterTimer);
+  mutterTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+let vbubTimer = 0;
+function visitorSay(text, ms = 3500) {
+  if ($('say').classList.contains('show')) return;
+  const el = $('vbub');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(vbubTimer);
+  vbubTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ---------- confetti + awan hujan ----------
+const confetti = [];
+const CONF_COLORS = ['#ffd166', '#ef476f', '#06d6a0', '#118ab2', '#ffffff'];
+const confGeo = new THREE.PlaneGeometry(0.06, 0.1);
+for (let i = 0; i < 40; i++) {
+  const m = new THREE.Mesh(confGeo, new THREE.MeshBasicMaterial({ color: CONF_COLORS[i % 5], side: THREE.DoubleSide }));
+  m.visible = false; world.add(m);
+  confetti.push({ m, vx: 0, vy: 0, vz: 0, life: 0 });
+}
+function burst(p) {
+  for (const c of confetti) {
+    c.m.position.set(p.x, p.y, p.z);
+    c.vx = rnd(-1.6, 1.6); c.vy = rnd(1.5, 3.5); c.vz = rnd(-0.6, 1.2); c.life = rnd(1, 1.8);
+    c.m.visible = true;
+  }
+}
+function rainCloud(c) {
+  if (c.cloud) return c.cloud;
+  const g = new THREE.Group(); g.position.y = 2.4;
+  for (const [x, y, r] of [[-0.18, 0, 0.17], [0.05, 0.06, 0.21], [0.25, 0, 0.15]]) M(sphG(r), mat('#8e9aa6', true), x, y, 0, g);
+  g.drops = [];
+  for (let i = 0; i < 6; i++) g.drops.push(M(boxG(0.018, 0.12, 0.018), new THREE.MeshBasicMaterial({ color: '#5dade2' }), -0.25 + i * 0.1, -0.2, rnd(-0.05, 0.05), g));
+  c.root.add(g);
+  c.cloud = g;
+  return g;
+}
+
+// ---------- update per frame ----------
+const SEAT_ROUTE_FROM_DOOR = [[3.3, -2.9], [2.5, -0.5], [VCHAIR.x, VCHAIR.z]];
+const LEAVE_ROUTE = [[2.4, -0.5], [3.3, -2.9], [DOOR.x, WALL_Z - 0.2]];
+// Jalur keluar-masuk. Kantor/dukun: lewat pintu belakang. Warung (pinggir jalan): datang dari trotoar kanan,
+// masuk lewat muka toko, pulangnya balik ke jalan.
+const STREET = { x: 6.8, z: 2.7 };
+const fromStreet = () => scene.room === 'warung';
+const entryPos = () => fromStreet() ? entrance : [DOOR.x, WALL_Z - 0.1];
+const exitRoute = (x) => x > 0.5 ? LEAVE_ROUTE : [[0.5, -2.3], [3.3, -2.9], [DOOR.x, WALL_Z - 0.2]];
+const guestIn = (spot) => (fromStreet() ? [[spot[0], spot[1]]] : [[3.3, -3.0], spot]);
+const guestOut = () => (fromStreet() ? [[STREET.x + 0.6, STREET.z]] : [[3.3, -3.0], [DOOR.x, WALL_Z - 0.2]]);
+
+function update(now, dt, t) {
+  // kamera
+  const framing = questionSpeaker()?.state === 'seated' ? 'ask' : shot;
+  const view = fromStreet() && waiting.size && shot !== 'room' && !hrd.stamp
+    ? (waiting.size > 2 || !visitor ? 'room' : 'line') : shot;
+  const target = roomObj?.shots?.[framing] || ROOM_LOOK[room]?.shots?.[view] || SHOTS[shot];
+  const k = 1 - Math.pow(0.03, dt);
+  camPos.lerp(tmpV.set(...target.p), k);
+  camTgt.lerp(tmpV.set(...target.t), k);
+  shake = Math.max(0, shake - dt * 4);
+  camera.position.copy(camPos);
+  if (shake) camera.position.add(tmpV.set(rnd(-1, 1), rnd(-1, 1), 0).multiplyScalar(shake * 0.06));
+  camera.lookAt(camTgt);
+
+  // pengunjung ke kursi
+  const v = visitor;
+  if (v) stepChar(v, dt);
+  for (const w of waiting.values()) stepChar(w, dt);
+  for (let i = leavers.length - 1; i >= 0; i--) {
+    const l = leavers[i];
+    if (!stepChar(l, dt)) { leavers.splice(i, 1); dropChar(l); }
+  }
+  for (const gu of guests) stepChar(gu, dt);
+  updateCameos(now, dt);
+  // kamera meluncur ke tepi teras: yang berdiri persis di jalurnya disembunyikan supaya tidak terpotong lensa
+  if (room === 'curhat') for (const c of [visitor, ...waiting.values(), ...leavers, ...guests]) if (c)
+    c.root.visible = !hug.active || (camera.position.z > c.root.position.z + 0.4 && Math.hypot(c.root.position.x - camera.position.x, c.root.position.z - camera.position.z) > 1.1);
+  if (!visitor) {
+    if (guests.length || cameos.length) setShot('room');
+    else if (!leavers.length) setShot('hrd');
+  }
+  // event Cuti Bersama: confetti berkala
+  if (now < eventEnd && now > nextConfetti) {
+    nextConfetti = now + rnd(2500, 4000);
+    burst(new THREE.Vector3(rnd(-2.5, 2.5), 2.6, rnd(-1.5, 0.5)));
+  }
+
+  // pintu kebuka kalau ada yang dekat
+  const near = [visitor, ...leavers, ...guests, ...cameos, ...waiting.values()].some((c) => c && Math.hypot(c.root.position.x - DOOR.x, c.root.position.z - DOOR.z) < 1.5);
+  doorOpen += ((near ? 1 : 0) - doorOpen) * Math.min(1, dt * 6);
+  doorPivot.rotation.y = -doorOpen * 1.4;
+
+  // stempel: angkat dulu, lalu BRAK!
+  if (room === "dukun" && hrd.stampDone && visitor && orb.ticket !== visitor.ticket && roomObj?.orb) startOrb(visitor);
+  if (orb.active && (performance.now() > orb.until || room !== "dukun")) endOrb();
+  if (hrd.stamp && !hrd.stampDone && now >= hrd.stamp && !(fromStreet() && visitor?.state === 'enter')) {
+    hrd.stampDone = true;
+    const dk = room === 'dukun', calm = room === 'curhat'; // curhat: tanpa gebrakan, cukup hujan yang reda
+    shake = dk || calm ? 0 : room === 'warung' ? 0.9 : 1.4;
+    if (!calm) sfx(dk ? pick(['BLAARR!', 'WUSHH!', 'JRENG!']) : room === 'warung' ? (hrd.approved ? pick(['KACHING!', 'ADA!', 'CRING!']) : pick(['HABIS!', 'KOSONG!'])) : room === 'detektif' ? (hrd.approved ? pick(['SLAY!', 'KECE!', 'OKE BANGET!']) : pick(['HMM!', 'UPGRADE!', 'CEK LAGI!'])) : 'BRAK!', [0.4, 1.25, 0.1], true);
+    roomObj?.onStamp?.(hrd.approved, visitor?.reason, hrd.tags); // efek khusus ruangan (dukun: kristal + asap, warung: barang nongol / kardus kosong)
+    if (room === 'warung') showNota(visitor, hrd.approved, hrd.tags);
+    if (!calm) playSfx(hrd.approved ? 'ok' : 'no');
+    // scene.stamp: false = tulisan stempel besar (ADA/HABIS, TERAWANG) & bekas stempel di meja nggak muncul
+    const stampOn = scene.stamp !== false;
+    const st = $('stamp');
+    st.className = 'stamp';
+    void st.offsetWidth;
+    if (stampOn) st.className = `stamp show ${hrd.approved ? 'ok' : 'no'}`;
+    stampMark.material.color.set(hrd.approved ? '#3ecf8e' : '#ff5d6c');
+    stampMark.visible = stampOn && !dk && !fromStreet();
+    if (visitor) {
+      visitor.mood = hrd.approved ? 'happy' : 'sad';
+      if (hrd.approved && !dk && !calm && !fromStreet()) { // Dalam sesi ramalan penanya tetap duduk saat hasil muncul.
+        visitor.root.position.x = VCHAIR.x + Math.sin(VCHAIR.rot) * 0.5;
+        visitor.root.position.z = VCHAIR.z + Math.cos(VCHAIR.rot) * 0.5;
+        visitor.state = 'standing';
+      }
+      const top = headTop(visitor, 0.6);
+      if (calm) sfx('lega...', [top.x, top.y + 0.3, top.z]);
+      else if (hrd.approved) { burst(top); sfx(pick(['YESSS!', 'ASIKK!', 'HOREE!']), [top.x, top.y + 0.3, top.z], true); }
+      else sfx(pick(['hiks...', 'yaah...', 'kok gitu bu', 'T_T']), [top.x, top.y + 0.3, top.z]);
+    }
+  }
+
+  // gaya ngeselin HRD (ganti-ganti random)
+  if (hrd.talking) hrd.gag = 'none';
+  else if (now > hrd.until) {
+    const P = GAG_POOLS[room] || GAG_POOLS.office;
+    if (paused && !visitor && !hostLive) startGag(now, ['sleep']);
+    else if (hostLive && !visitor) startGag(now, P.seated);
+    else if (visitor && visitor.state === 'enter') startGag(now, P.enter);
+    else if (visitor && !hrd.stamp) startGag(now, P.seated);
+    else if (visitor) startGag(now, P.verdict);
+    else startGag(now, P.idle);
+  }
+  if (hrd.gag !== 'none' && now > hrd.nextSfx && !act) { // lagi joget/aksi gift: gaya iseng diam
+    hrd.nextSfx = now + rnd(1100, 1900);
+    const top = headTop(hrdChar, 0.35);
+    sfx(pick(GAGS[hrd.gag].sfx), [top.x - 0.45, top.y, top.z]);
+  }
+  if (!visitor && !hrd.talking && now > hrd.nextMutter) {
+    hrd.nextMutter = now + rnd(12000, 20000);
+    if (scene.idleLines?.length) mutter(pick(scene.idleLines));
+  }
+
+  if (hrdChar) hrdChar.root.visible = !roomObj?.spriteNpc; // detektif: NPC diganti gambar maskot
+  roomObj?.update?.(dt, t, { now, act, visitor });
+
+  for (const c of confetti) {
+    if (!c.m.visible) continue;
+    c.vy -= 6 * dt;
+    c.m.position.x += c.vx * dt; c.m.position.y += c.vy * dt; c.m.position.z += c.vz * dt;
+    c.m.rotation.x += dt * 8; c.m.rotation.y += dt * 6;
+    c.life -= dt;
+    if (c.life <= 0 || c.m.position.y < 0) c.m.visible = false;
+  }
+
+  updateAction(now);
+  poseAll(now, t);
+}
+
+function poseHrd(now, t) {
+  const g = GAGS[hrd.gag] || {};
+  const p = { mode: 'sit', arm: g.arm || 'desk', armO: g.armO || 'desk', eyes: g.eyes || 'normal', mouth: 'line', headX: g.headX || 0, headY: g.headY || 0 };
+  if (hrd.gag === 'sleep') p.headX += Math.sin(t * 1.5) * 0.06;
+  if (hrd.gag === 'glare' && !visitor) p.headY = 0;
+  if (questionSpeaker()) {
+    p.eyes = 'normal'; p.mouth = 'smile'; p.headY = .42;
+    p.headX = .04 + .055 * Math.sin(t * 3.6);
+    p.arm = p.armO = 'desk';
+  } else if (hrd.talking) {
+    p.arm = 'desk'; p.armO = 'desk';
+    p.eyes = visitor?.vip ? 'heart' : (Math.floor(t * 0.8) % 3 === 0 ? 'squint' : 'normal');
+    p.mouth = Math.floor(t * 9) % 2 ? 'open' : 'line';
+    p.headX = Math.sin(t * 5) * 0.05;
+    p.headY = visitor?.state === 'seated' ? 0.3 : 0;
+  }
+  if (hrd.stamp && room === 'dukun') { // dukun: angkat dua tangan, lalu turun ke bola kristal
+    if (!hrd.stampDone) { p.arm = 'up'; p.armO = 'up'; p.eyes = 'closed'; } else if (now - hrd.stamp < 700) { p.arm = 'desk'; p.armO = 'desk'; p.eyes = 'wide'; }
+  } else if (hrd.stamp) p.arm = hrd.stampDone ? (now - hrd.stamp < 700 ? 'stampDown' : p.arm) : 'stampUp';
+  if (fromStreet()) {
+    p.mode = 'stand';
+    const serving = visitor?.state === 'counter';
+    if (serving) {
+      p.headY = Math.atan2(counter[0] - HRD_POS.x, counter[1] - HRD_POS.z);
+      p.headX = .04 + .035 * Math.sin(t * 4);
+      if (!hrd.talking) p.mouth = 'smile';
+    }
+    if (hrd.gag === 'count' && !hrd.talking) {
+      p.armO = 'cashier'; p.arm = 'down'; p.headX = .33; p.headY = -.55;
+    }
+    if (hrd.stamp) {
+      p.armO = hrd.stampDone ? 'down' : 'cashier';
+      p.arm = hrd.stampDone && hrd.approved ? 'desk' : 'down';
+      if (!hrd.stampDone) { p.headX = .32; p.headY = -.54; }
+    }
+  }
+  if (onPorch()) { // tanpa meja di depan: tangan di pangkuan, badan menghadap tamu
+    p.arm = hrd.talking || hrd.stamp || p.arm !== 'mug' ? 'lap' : 'mug';
+    p.armO = 'lap';
+    if (hrd.talking) { p.eyes = 'normal'; if (Math.floor(t / 2.4) % 2) p.armO = 'desk'; }
+    else p.mouth = 'smile';
+    p.headY = visitor?.state === 'seated' ? 0.32 : -0.2;
+  }
+  deskStamp.visible = !fromStreet() && room !== 'dukun' && room !== 'detektif' && !(p.arm === 'stampUp' || p.arm === 'stampDown');
+  deskMug.visible = room !== 'dukun' && p.arm !== 'mug';
+  if (hrd.stampDone && !hrd.talking && hrd.gag === 'none') p.mouth = 'smile';
+  if (now < eventEnd) { // lagi baik hati
+    if (hrd.talking) p.eyes = 'heart';
+    else { p.eyes = 'happy'; p.mouth = 'smile'; if (hrd.gag === 'glare') p.headY = 0; }
+  }
+  actionPose(p, t);
+  pose(hrdChar, p, t);
+}
+
+function poseVisitor(v, t) {
+  const walking = v.path.length > 0 && !(v.rising > 0);
+  const p = { mode: walking ? 'walk' : (v.state === 'seated' ? 'sit' : 'stand'), eyes: 'normal', mouth: 'line', crown: v.vip };
+  if (v.state === 'seated') p.arm = 'lap';
+  if (v === questionSpeaker()) {
+    p.mouth = Math.sin(t*26 + Math.sin(t*9)) > -.16 ? 'open' : 'smile';
+    p.headX = .042 * Math.sin(t*5);
+    p.headY = .09 + .055 * Math.sin(t*2.1);
+    if (!walking) { p.arm = 'desk'; p.armO = 'lap'; }
+  }
+  if (v.mood === 'happy' && v.followPose && v.state === 'seated') {
+    p.eyes = 'happy'; p.mouth = 'smile';
+    p.headX = .06 + .065*Math.sin(t*4);
+    p.arm = onPorch() ? 'lap' : 'desk'; p.armO = 'lap';
+  } else if (v.mood === 'happy' && !walking) {
+    p.mode = 'stand'; p.arm = 'up'; p.armO = 'up'; p.eyes = 'happy'; p.mouth = 'open';
+    p.bob = Math.abs(Math.sin(t * 8)) * 0.25;
+  } else if (v.mood === 'sad') {
+    p.eyes = 'sad'; p.mouth = 'frown'; p.slump = true;
+  } else if (v.state === 'seated' && hrd.gag === 'glare') p.eyes = 'wide';
+  if (v.state === 'counter') {
+    p.mode = 'stand';
+    p.arm = v.mood === 'happy' ? 'desk' : 'down';
+    p.armO = 'down';
+    p.bob = 0;
+    p.headX = v.mood === 'happy' ? .12 + .09 * Math.sin(t * 5) : .03;
+    if (v.mood === 'normal') p.mouth = 'smile';
+  }
+  if (v.state === 'seated' && !walking && v.mood !== 'happy') v.targetRot = VCHAIR.rot;
+  pose(v, p, t);
+  if (v.mood === 'sad' || v.cloud) {
+    const cl = rainCloud(v);
+    cl.visible = v.mood === 'sad';
+    cl.drops.forEach((d, i) => { d.position.y = -0.2 - ((t * 1.6 + i * 0.37) % 0.9); });
+  }
+}
+
+// ---------- aksi NPC dari gift (rules.giftActions): joget | party | love | nod ----------
+// Diputar satu-satu (maks 3 nunggu). Cuma gerakan, suara makasih diatur engine.
+const actionQueue = [];
+let act = null;
+function queueAction(m) {
+  if (actionQueue.length >= 3) actionQueue.shift();
+  actionQueue.push({ kind: m.action, sec: Math.min(Number(m.sec) || 4, 20), name: m.name });
+}
+// pose joget: tangan gantian ke atas, badan goyang, kepala ngangguk
+function dancePose(t) {
+  const beat = Math.floor(t * 3.2) % 2;
+  return { arm: beat ? 'up' : 'wave', armO: beat ? 'wave' : 'up', sway: Math.sin(t * 6.4) * 0.16, headX: Math.sin(t * 12.8) * 0.08, bob: Math.abs(Math.sin(t * 6.4)) * 0.05, eyes: 'happy', mouth: 'smile' };
+}
+// ---------- musik joget (scene.danceMusic): koplo 8-bit instrumental, disintesis langsung (tanpa file, tanpa vokal) ----------
+// kendang dung-tak + bas + suling kotak + kecrek. Tiap putar pola & nada acak biar nggak bosen.
+let musicCtx = null, music = null;
+const MUSIC_GAIN = 1.1; // relatif ke SFX_VOL
+function danceMusic(sec, party) {
+  if (!SFX_VOL || scene.danceMusic !== true) return;
+  try {
+    musicCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    musicCtx.resume?.();
+  } catch { return; }
+  const ac = musicCtx, t0 = ac.currentTime + 0.05;
+  if (music && music.end > t0) { // lagi muter: cukup diperpanjang
+    const end = t0 + sec;
+    if (end > music.end) { music.extend(end); }
+    return;
+  }
+  const out = ac.createGain();
+  out.gain.value = 0;
+  out.connect(ac.destination);
+  const bpm = party ? 150 : 138, step = 60 / bpm / 2; // per ketukan setengah (8th)
+  const root = 220 * 2 ** (pick([0, 2, 3, 5, 7]) / 12);
+  const PENTA = [0, 3, 5, 7, 10, 12, 15];
+  const hz = (deg, oct = 0) => root * 2 ** ((PENTA[((deg % 7) + 7) % 7] + 12 * (oct + Math.floor(deg / 7))) / 12);
+  const MELODIES = [
+    [4, null, 4, 3, 2, null, 3, 4, 5, null, 4, null, 2, 3, null, null],
+    [0, 2, 4, 2, 5, null, 4, 2, 3, null, 2, 0, 1, null, null, null],
+    [5, null, 4, 5, 6, null, 5, 4, 2, 4, null, 2, 1, null, 0, null],
+  ];
+  const mel = pick(MELODIES);
+  const BASS = [0, null, 0, 4, 0, null, 3, 4];
+  let noise = null;
+  const noiseBuf = () => {
+    if (noise) return noise;
+    noise = ac.createBuffer(1, ac.sampleRate * 0.2, ac.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noise;
+  };
+  const tone = (type, f, t, len, vol, slideTo) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.02);
+  };
+  const hiss = (t, len, vol, freq, q = 1) => {
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    src.connect(bp); bp.connect(g); g.connect(out); src.start(t); src.stop(t + len + 0.02);
+  };
+  let scheduled = t0, i = 0;
+  // jadwalkan sampai detik "until" (dipanggil lagi kalau diperpanjang)
+  const schedule = (until) => {
+    for (; scheduled < until - step / 2; scheduled += step, i++) {
+      const t = scheduled, k = i % 16;
+      if (k % 8 === 0 || k % 8 === 3 || k % 8 === 6) tone('sine', 150, t, 0.22, 0.55, 55); // kendang "dung"
+      if (k % 4 === 2) hiss(t, 0.09, 0.35, 900, 2); // kendang "tak"
+      if (party && k % 8 === 7) hiss(t, 0.06, 0.25, 1300, 3); // tak tambahan
+      hiss(t, 0.04, k % 2 ? 0.06 : 0.1, 7000, 0.8); // kecrek
+      const b = BASS[i % 8];
+      if (b !== null) tone('triangle', hz(b, -2), t, step * 0.9, 0.35);
+      const m = mel[k];
+      if (m !== null && i >= 16) tone('square', hz(m, 1), t, step * 0.85, 0.07); // suling masuk setelah 1 bar
+      if (m !== null && i >= 16 && party) tone('square', hz(m + 2, 1), t, step * 0.85, 0.035); // pesta: suara dua
+    }
+  };
+  const self = { out, end: t0 + sec };
+  const fadeTo = (end) => {
+    out.gain.cancelScheduledValues(t0);
+    out.gain.setValueAtTime(out.gain.value, ac.currentTime);
+    out.gain.linearRampToValueAtTime(SFX_VOL * MUSIC_GAIN, Math.min(end - 0.6, ac.currentTime + 0.3));
+    out.gain.setValueAtTime(SFX_VOL * MUSIC_GAIN, Math.max(ac.currentTime + 0.31, end - 0.6));
+    out.gain.linearRampToValueAtTime(0, end);
+  };
+  self.extend = (end) => { self.end = end; schedule(end); fadeTo(end); };
+  schedule(self.end);
+  fadeTo(self.end);
+  setTimeout(function stop() { if (ac.currentTime < self.end) return setTimeout(stop, 500); out.disconnect(); if (music === self) music = null; }, sec * 1000 + 300);
+  music = self;
+}
+// NPC lagi ngomong (makasih gift): musik dikecilin biar suaranya jelas
+function duckMusic() {
+  if (!music || !musicCtx) return;
+  const want = (hrd.talking ? 0.25 : 1) * SFX_VOL * MUSIC_GAIN;
+  if (music.ducked === hrd.talking) return;
+  music.ducked = hrd.talking;
+  const now = musicCtx.currentTime;
+  if (music.end - now < 0.8) return; // lagi fade out
+  music.out.gain.cancelScheduledValues(now);
+  music.out.gain.setValueAtTime(music.out.gain.value, now);
+  music.out.gain.linearRampToValueAtTime(want, now + 0.25);
+  music.out.gain.setValueAtTime(want, music.end - 0.6);
+  music.out.gain.linearRampToValueAtTime(0, music.end);
+}
+window.__music = (sec = 8, party = false) => danceMusic(sec, party); // buat tes musik joget
+
+// ---------- suara hujan teras (scene.rainSound): desis disintesis, volumenya ikut derasnya hujan ----------
+let rainSnd = null;
+function updateRain() {
+  const on = SFX_VOL && room === 'curhat' && scene.rainSound === true && roomObj;
+  if (!on && !rainSnd) return;
+  if (!rainSnd) {
+    try { musicCtx ||= new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+    const ac = musicCtx, n = ac.sampleRate * 4, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; low += (w - low) * 0.06; d[i] = low * 1.6 + w * 0.12; }
+    for (let i = 0, f = ac.sampleRate / 4; i < f; i++) d[i] = d[i] * (i / f) + d[n - f + i] * (1 - i / f); // sambungan loop halus
+    const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), gain = ac.createGain();
+    src.buffer = buf; src.loop = true; src.loopEnd = 3.75;
+    hp.type = 'highpass'; hp.frequency.value = 260;
+    gain.gain.value = 0;
+    src.connect(hp); hp.connect(gain); gain.connect(ac.destination); src.start();
+    ac.resume?.();
+    rainSnd = { gain, want: 0 };
+  }
+  // lagi ngomong: dikecilkan supaya suara Om Sans tetap jelas
+  const want = on ? Math.round(SFX_VOL * roomObj.wet * (hrd.talking ? 0.16 : 0.32) * 100) / 100 : 0;
+  if (want === rainSnd.want) return;
+  rainSnd.want = want;
+  rainSnd.gain.gain.setTargetAtTime(want, musicCtx.currentTime, 0.4);
+}
+
+function updateAction(now) {
+  updateRain();
+  if (act && now > act.until) act = null;
+  if (!act && actionQueue.length) {
+    const m = actionQueue.shift();
+    act = { ...m, until: now + m.sec * 1000, nextFx: 0 };
+    if (act.kind === 'joget' || act.kind === 'party') danceMusic(act.sec, act.kind === 'party');
+  }
+  duckMusic();
+  if (!act || now < act.nextFx || !hrdChar) return;
+  const top = headTop(hrdChar, 0.45);
+  if (act.kind === 'joget' || act.kind === 'party') {
+    act.nextFx = now + rnd(650, 950);
+    sfx(pick(['♪', '♫', '♪ tarik!', '♫ goyang!', 'asoy!']), [top.x + rnd(-0.6, 0.6), top.y + 0.2, top.z]);
+    if (act.kind === 'party') burst({ x: rnd(-1.2, 1.2), y: 2.2, z: rnd(-0.6, 0.4) });
+  } else if (act.kind === 'love') {
+    act.nextFx = now + 700;
+    sfx(pick(['❤', '💕', '❤ makasih']), [top.x + rnd(-0.4, 0.4), top.y + 0.2, top.z]);
+  } else act.nextFx = act.until;
+}
+function actionPose(p, t) {
+  if (!act) return;
+  if (act.kind === 'joget' || act.kind === 'party') Object.assign(p, dancePose(t), hrd.talking ? { mouth: Math.floor(t * 9) % 2 ? 'open' : 'smile' } : {});
+  else if (act.kind === 'love') Object.assign(p, { eyes: 'heart', arm: 'wave', mouth: hrd.talking ? p.mouth : 'smile' });
+  else if (act.kind === 'nod') Object.assign(p, { headX: Math.abs(Math.sin(t * 7)) * 0.22, eyes: 'happy', mouth: hrd.talking ? p.mouth : 'smile' });
+}
+
+function poseAll(now, t) {
+  poseHrd(now, t);
+  if (visitor) poseVisitor(visitor, t);
+  for (const l of leavers) poseVisitor(l, t);
+  for (const cm of cameos) poseCameo(cm, t);
+  for (const gu of guests) {
+    const walking = gu.path.length > 0;
+    pose(gu, { mode: walking ? 'walk' : 'stand', arm: walking ? null : 'wave', armO: walking ? null : 'down', eyes: 'happy', mouth: 'smile' }, t);
+    if (!walking) gu.targetRot = -0.3;
+  }
+  let i = 0;
+  for (const w of waiting.values()) {
+    const walking = w.path.length > 0;
+    pose(w, {
+      mode: walking ? 'walk' : 'stand', arm: walking ? null : (i % 2 ? 'phone' : 'down'), armO: walking ? null : 'down',
+      headX: !walking && i % 2 ? 0.25 : 0, crown: w.vip, sway: walking ? 0 : Math.sin(t * 1.3 + w.seed) * 0.04,
+      ...(!walking && act?.kind === 'party' ? dancePose(t + w.seed) : {}),
+    }, t);
+    if (!walking) w.targetRot = fromStreet() ? faceNext(w.spot) : 0.25;
+    i++;
+  }
+}
+
+// ---------- label + balon HTML ----------
+const tagEls = new Map();
+function tag(key, text, p, cls) {
+  let el = tagEls.get(key);
+  if (!el) { el = document.createElement('div'); $('tags').appendChild(el); tagEls.set(key, el); }
+  const c = `tag ${cls || ''}`;
+  if (el.className !== c) el.className = c;
+  if (el.textContent !== text) el.textContent = text;
+  place(el, p, false);
+  el._seen = true;
+}
+const avaEls = new Map();
+function avaTag(key, url, p, cls) {
+  let el = avaEls.get(key);
+  if (!el) { el = document.createElement('div'); $('tags').appendChild(el); avaEls.set(key, el); }
+  const c = `ava sm show ${cls}`;
+  if (el.className !== c) el.className = c;
+  if (el.dataset.src !== url) { el.dataset.src = url; el.style.backgroundImage = `url("${url}")`; }
+  place(el, p, false);
+  el._seen = true;
+}
+let safeTop = 0; // balon jangan sampai nutupin panel atas (diukur di recenter / saat panel atas berubah ukuran)
+// Geser gambar 3D supaya pusatnya di ruang kosong antara panel atas & bawah.
+function recenter() {
+  const W = stageEl.clientWidth, H = stageEl.clientHeight;
+  if (!W || !H) return;
+  const top = $('ptop').getBoundingClientRect().bottom;
+  safeTop = top;
+  // batas bawah TETAP (bukan posisi panel bawah): panel bawah naik-turun tiap dialog/notif muncul,
+  // kalau diikuti gambar 3D-nya ikut loncat. 0.67 = kira-kira atas panel bawah waktu ada dialog.
+  const bottom = H * (fromStreet() ? 0.81 : onPorch() ? 0.62 : 0.67);
+  const d = Math.max(-H * 0.2, Math.min(H * 0.2, H / 2 - (top + bottom) / 2));
+  if (Math.abs(d - (camera.view?.offsetY || 0)) < 2) return;
+  camera.setViewOffset(W, H, 0, d, W, H);
+}
+setInterval(recenter, 700);
+new ResizeObserver(() => { safeTop = $('ptop').getBoundingClientRect().bottom; }).observe($('ptop'));
+let questionTicket = null;
+const hasOrder = () => fromStreet() || onPorch(); // komen tamu tampil di balon selama dilayani
+function questionSpeaker() {
+  return questionTicket && visitor?.ticket === questionTicket && scene.room === 'dukun' && !orb.active ? visitor : null;
+}
+function shopPhoto(name, url) {
+  const photo = document.createElement('i');
+  photo.className = 'shop-photo';
+  photo.textContent = Array.from(String(name || '').trim())[0]?.toUpperCase() || '?';
+  const src = safeAva(url);
+  if (src) {
+    const img = new Image();
+    img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => img.remove();
+    img.src = src;
+    photo.appendChild(img);
+  }
+  return photo;
+}
+
+// Measure only on a new ticket or resize. Page changes don't move the tail.
+function prepareOrder(el, buyer) {
+  const header = el.firstElementChild, body = el.children[1];
+  const name = document.createElement('span'), page = document.createElement('small');
+  name.className = 'customer';
+  name.textContent = buyer.name;
+  header.replaceChildren(shopPhoto(buyer.name, buyer.avatar), name, page);
+  el.classList.remove('paged');
+  el.classList.toggle('long', buyer.orderText.length > 48);
+  body.textContent = buyer.orderText;
+  const maxHeight = parseFloat(getComputedStyle(body).lineHeight) * 4 + 1;
+  const pages = body.offsetHeight <= maxHeight ? [buyer.orderText] : orderPages(buyer.orderText, text => {
+    body.textContent = text;
+    return body.offsetHeight <= maxHeight;
+  });
+  el.classList.toggle('paged', pages.length > 1);
+  el._order = { buyer, text: buyer.orderText, avatar: buyer.avatar, pages, page, index: -1, start: performance.now() };
+  el._sizeKey = null;
+}
+
+function placeOrder() {
+  const el = $('question');
+  if (visitor?.state !== (onPorch() ? 'seated' : 'counter') || !visitor.orderText) {
+    document.body.classList.remove('ordering');
+    return;
+  }
+  const receipt = $('nota').classList.contains('show');
+
+  if (el._order?.buyer !== visitor || el._order.text !== visitor.orderText || el._order.avatar !== visitor.avatar) {
+    prepareOrder(el, visitor);
+  }
+  const order = el._order;
+  const index = Math.floor((performance.now() - order.start) / 2700) % order.pages.length;
+  if (index !== order.index) {
+    order.index = index;
+    order.page.textContent = order.pages.length > 1 ? (index + 1) + ' / ' + order.pages.length : '';
+    el.children[1].textContent = order.pages[index];
+    el._sizeKey = null;
+  }
+
+  const p = toScreen(headTop(visitor, .64));
+  const w = sizeOf(el);
+  const left = receipt ? stageW * .41 : 10;
+  const right = onPorch() ? stageW * .11 : 10; // tombol TikTok di sisi kanan
+  const x = Math.round(Math.max(left+w/2, Math.min(stageW-w/2-right, p.x)));
+  const y = Math.round(onPorch() ? Math.max(el._h + stageH*.125, p.y - stageH*.014) : p.y - stageH*.014);
+  const tail = Math.round(Math.max(22, Math.min(w-22, w/2+p.x-x)));
+  if (el._x !== x) { el._x=x; el.style.left=x+'px'; }
+  if (el._y !== y) { el._y=y; el.style.top=y+'px'; }
+  if (el._tail !== tail) { el._tail=tail; el.style.setProperty('--tail',tail+'px'); }
+  document.body.classList.toggle('ordering', !p.behind && p.x > 0 && p.x < stageW);
+}
+function placeQuestion() {
+  if (hasOrder()) return placeOrder();
+  const c = questionSpeaker();
+  if (!c) {
+    if (document.body.classList.contains('asking')) document.body.classList.remove('asking');
+    return;
+  }
+  const el = $('question');
+  const height = c.vip ? .51 : c.look.hat === 'beanie' || c.look.hat === 'party' ? .61 : .48;
+  const p = toScreen(headTop(c,height));
+  const w = sizeOf(el), h = el._h;
+  const x = Math.round(Math.max(w/2+10,Math.min(stageW-w/2-10,p.x)));
+  const hat = toScreen(headTop(hrdChar,.89));
+  const limit = x-w/2 < hat.x+stageW*.1 ? hat.y-stageH*.013 : Infinity;
+  const y = Math.round(Math.min(p.y - stageH*.024, Math.max(h+stageH*.09,limit)));
+  // Pakai teks bawah selama penanya belum terlihat atau balon belum muat.
+  const fits = !p.behind && p.x >= 22 && p.x <= stageW-22 && y-h > stageH*.083 && y < stageH*.72;
+  document.body.classList.toggle('asking',fits);
+  if (!fits) return;
+  const tail = Math.round(Math.max(26,Math.min(w-26,w/2+p.x-x)));
+  if (el._x !== x) { el._x=x; el.style.left=x+'px'; }
+  if (el._y !== y) { el._y=y; el.style.top=y+'px'; }
+  if (el._tail !== tail) { el._tail=tail; el.style.setProperty('--tail',tail+'px'); }
+}
+function overlays() {
+  placeQuestion();
+  placeOrb();
+  if (lamp.tags.length) placeLanterns();
+  for (const el of tagEls.values()) el._seen = false;
+  leavers.forEach((l, i) => tag(`l${i}${l.ticket}`, l.name, headTop(l, 0.5), `small ${l.npc ? 'npc' : ''}`));
+  guests.forEach((gu) => tag(`g${gu.gid}`, `${GUEST_ICON[gu.kind] || '👋'} ${gu.name}`, headTop(gu, 0.5), 'guest'));
+  for (const cm of cameos) {
+    const p = cm.def.cat ? cm.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.35, 0)) : headTop(cm, 0.62);
+    tag(`c${cm.cid}`, `${cm.def.icon} ${cm.def.title}${cm.gift ? ` · makasih ${cm.gift.name}!` : ''}`, p, 'npc');
+  }
+  if (visitor) {
+    tag('v', visitor.name, headTop(visitor, visitor.vip ? 0.62 : 0.5), 'buyer ' + (visitor.vip ? 'vip' : visitor.npc ? 'npc' : ''));
+    place($('vbub'), headTop(visitor, 0.95));
+  }
+  for (const [k, el] of tagEls) if (!el._seen) { el.remove(); tagEls.delete(k); }
+  // foto profil kecil di atas kepala yang antri + yang lagi disapa
+  for (const el of avaEls.values()) el._seen = false;
+  for (const w of waiting.values()) if (w.avatar) avaTag(`q${w.ticket}`, w.avatar, headTop(w, w.vip ? 0.62 : 0.5), w.vip ? 'vip' : '');
+  for (const gu of guests) if (gu.avatar) avaTag(`g${gu.gid}`, gu.avatar, headTop(gu, 0.5), 'guest');
+  for (const [k, el] of avaEls) if (!el._seen) { el.remove(); avaEls.delete(k); }
+  const top = headTop(hrdChar, 0.45);
+  place($('mutter'), top);
+  const ava = $('ava');
+  if (visitor?.avatar) {
+    if (ava.dataset.src !== visitor.avatar) { ava.dataset.src = visitor.avatar; ava.style.backgroundImage = `url("${visitor.avatar.replace(/"/g, '')}")`; }
+    ava.classList.add('show');
+    ava.classList.toggle('vip', Boolean(visitor.vip));
+    place(ava, headTop(visitor, visitor.vip ? 0.62 : 0.5), false);
+  } else ava.classList.remove('show');
+}
+
+// ---------- render loop ----------
+const perf = { ms: 0, calls: 0, tris: 0 };
+window.__perf = perf;
+let last = 0;
+const requestedFps = Number(params.get('fps'));
+let nextFrame = 0;
+function frame(ms) {
+  requestAnimationFrame(frame);
+  if (gameFrame?.dataset.url === "/galatama/live.html") return;
+  const fps = Math.min(60,Math.max(10,requestedFps || (room === 'dukun' ? 60 : 30)));
+  if (ms < nextFrame - 1) return;
+  const period = 1000/fps;
+  nextFrame = Math.max(nextFrame,ms-period*.5)+period;
+  const dt = Math.min(room === 'dukun' ? .1 : .5, (ms - last) / 1000);
+  last = ms;
+  const t0 = performance.now();
+  update(ms, dt, ms / 1000);
+  world.updateMatrixWorld();
+  overlays();
+  renderer.render(world, camera);
+  perf.ms = perf.ms * 0.95 + (performance.now() - t0) * 0.05;
+  perf.calls = renderer.info.render.calls;
+  perf.tris = renderer.info.render.triangles;
+}
+requestAnimationFrame(frame);
+
+// =====================================================================
+//  SFX: sound meme TikTok (public/sfx). ?sfx=0 = mati, ?sfx=0.3 = volume (default 0.45)
+// =====================================================================
+const SFX_VOL = params.has('sfx') ? Math.max(0, Math.min(1, Number(params.get('sfx')) || 0)) : 0.45;
+const SFX = {
+  ok: ['hihu', 'ok-yesking', 'ok-cihuy', 'ok-tepuk', 'ok-yeee', 'ok-sangatcocok'],
+  no: ['no-buzzer', 'no-tapiboong', 'no-ohno', 'no-accordion', 'no-alamak', 'no-astaganaga'],
+  gift: ['gift-tiktok', 'gift-jackpot', 'gift-doaduit', 'gift-dana', 'ok-kaching'],
+  follow: ['hihu', 'follow-hello', 'follow-kiwkiw', 'ok-cihuy'],
+  toss: ['hihu', 'cameo-duck'],
+  viol: ['viol-hus', 'viol-diam', 'viol-guru'],
+  cameo: ['hihu', 'cameo-santai', 'cameo-bebek', 'cameo-duck', 'cameo-ciluk'],
+  'dukun:ok': ['dukun-spirits', 'dukun-aura', 'dukun-gong'],
+  'dukun:no': ['dukun-gong', 'no-tapiboong', 'no-astaganaga'],
+  'warung:ok': ['ok-kaching', 'warung-popmie', 'warung-indomie', 'warung-bawang'],
+  'warung:no': ['no-buzzer', 'no-alamak', 'no-accordion', 'no-ohno'],
+  'detektif:ok': ['ok-yesking', 'ok-sangatcocok', 'detektif-sideeye'],
+  'detektif:no': ['detektif-holdup', 'detektif-wait', 'detektif-sideeye'],
+};
+const sfxLast = {};
+let sfxAt = 0;
+function playSfx(kind) {
+  if (!SFX_VOL) return;
+  const list = SFX[`${room}:${kind}`] || SFX[kind];
+  const now = performance.now();
+  if (!list || now - sfxAt < 700) return; // jangan numpuk
+  sfxAt = now;
+  const key = `${room}:${kind}`;
+  const f = pick(list.length > 1 ? list.filter((x) => x !== sfxLast[key]) : list); // jangan sama dengan yang barusan
+  sfxLast[key] = f;
+  const a = new Audio(`/sfx/${f}.mp3`);
+  a.volume = SFX_VOL * (hrd.talking ? 0.55 : 1); // lagi ngomong: SFX dikecilin biar suara NPC tetap jelas
+  a.play().catch(() => {});
+}
+
+// =====================================================================
+//  Sinkron dengan engine lewat WebSocket
+// =====================================================================
+let ws;
+let lastPhaseKey = '';
+const speakQueue = [];
+let playing = false;
+let whoDefault = 'HRD';
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws?role=overlay`);
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === 'state') render(msg);
+    else if (msg.type === 'toast') toast(msg);
+    else if (msg.type === 'comment') queueComment(msg);
+    else if (msg.type === 'gimmick') renderGim(msg.g);
+    else if (msg.type === 'lantern') addLantern(msg);
+    else if (msg.type === 'speak') {
+      // Giliran lama sudah kedaluwarsa di server saat autoplay masih diblokir.
+      if (retrySpeech) currentFinish?.(false);
+      speakQueue.push(msg);
+      playNext();
+    }
+    else if (msg.type === 'shush') {
+      if (msg.clearAudio) {
+        speakQueue.length = 0;
+        pendingCameo = null;
+      }
+      stopSpeaking();
+    }
+    else if (msg.type === 'action') queueAction(msg);
+    else if (msg.type === 'giftpop') queueGiftPop(msg);
+    else if (msg.type === 'cameo' && scene.cameoCommands && Object.values(scene.cameoCommands).includes(msg.id)) {
+      requestCameo({ id: msg.id });
+    }
+  };
+  ws.onclose = () => setTimeout(connect, 1500);
+}
+
+function spawn(entry, x, z) {
+  const c = makeChar(lookFor(entry.name));
+  Object.assign(c, { ticket: entry.ticket, name: entry.name, reason: entry.reason, vip: entry.vip, avatar: safeAva(entry.avatar), mood: 'normal', state: 'walk' });
+  c.root.position.set(x, 0, z);
+  return c;
+}
+
+function sendAway(c) {
+  if (!c) return;
+  const r = c.root.position;
+  if (c.followPose && c.state === 'seated') c.rising = .27;
+  const route = fromStreet() ? leaveShop(c) : exitRoute(r.x);
+  c.shopping = c.state === 'counter' && c.mood === 'happy';
+  c.state = 'leave';
+  if (c.mood === 'happy') c.mood = 'normal';
+  walkTo(c, route, fromStreet() ? 2.15 : c.mood === 'sad' ? 0.9 : 2.0);
+  leavers.push(c);
+  $('vbub').classList.remove('show');
+}
+
+// penonton yang disapa nongol di pintu sambil dadah, lalu pergi lagi
+const GUEST_ICON = { join: '👋', follow: '➕', share: '🔁' };
+let guestSeq = 0;
+function spawnGuest(who) {
+  while (guests.length >= 2) dismissGuest(guests[0]);
+  const c = spawn({ ticket: '', name: who.name, avatar: who.avatar }, ...entryPos());
+  c.kind = who.kind;
+  c.gid = ++guestSeq;
+  c.state = 'guest';
+  const spot = fromStreet() ? (guests.length ? [2.25, 3.14] : [1.22, 3.14]) : guests.length ? [2.2, -2.3] : [2.8, -2.6];
+  walkTo(c, guestIn(spot), 2.2);
+  guests.push(c);
+  c.timer = setTimeout(() => dismissGuest(c), 6500);
+}
+function dismissGuest(c) {
+  const i = guests.indexOf(c);
+  if (i < 0) return;
+  guests.splice(i, 1);
+  clearTimeout(c.timer);
+  walkTo(c, guestOut(), 2.2);
+  leavers.push(c);
+}
+
+// ---------- cameo: tamu NPC lucu yang mampir (tiap ada gift, plus sesekali random biar layar hidup) ----------
+const CAMEOS = [
+  { id: 'kurir', icon: '📦', title: 'Kurir Paket', look: { shirt: '#ff7a00', pants: '#2b2d42', hat: 'cap', hatColor: '#ff7a00', bag: '#3d405b' }, carry: 'box', act: 'carry', sfx: ['PAKET!', 'PERMISI~', 'COD ya kak!', 'paket datang!'] },
+  { id: 'badut', icon: '🤡', title: 'Badut Joget', look: { shirt: '#ff006e', pants: '#ffbe0b', hat: 'party', hatColor: '#06d6a0', nose: true, hair: '#ff7a00' }, act: 'dance', sfx: ['♪ joget!', 'asoy!', '♫ goyang!', 'HOREE!'] },
+  { id: 'bakso', icon: '🍜', title: 'Mang Bakso', look: { shirt: '#f4f4f4', pants: '#264653', hat: 'chef', mustache: '#2b1b12' }, carry: 'bowl', act: 'carry', sfx: ['BAKSOO!', 'tok tok tok!', 'masih anget!', 'pedes ya?'] },
+  { id: 'penari', icon: '💃', title: 'Penari Dadakan', look: { shirt: '#8338ec', pants: '#1d3557', long: true, bow: true, hair: '#111111', hat: null }, act: 'dance', sfx: ['♪ tarik sis!', 'cha cha!', '♫ lalala', 'yeay!'] },
+  { id: 'galon', icon: '🚰', title: 'Kurir Galon', rooms: ['warung'], toss: true, look: { shirt: '#1d4ed8', pants: '#1b1b1f', hat: 'cap', hatColor: '#ffffff' }, carry: 'galon', act: 'carry', sfx: ['GALOOON!', 'isi ulang, Mang!', 'galon datang~', 'berat euy!'] },
+  { id: 'kucing', icon: '🐱', title: 'Si Oyen', cat: true, sfx: ['MEONG~', 'meow?', 'purr...', 'MIAW!'] },
+];
+const cameos = [];
+let cameoSeq = 0, lastCameo = -Infinity, nextRandomCameo = performance.now() + rnd(40000, 70000);
+let allowCameo = true, pendingCameo = null;
+function shopBusy() {
+  return Boolean(visitor || waiting.size || guests.length || cameos.length || leavers.length);
+}
+function requestCameo(m) {
+  if (fromStreet() && (!allowCameo || shopBusy())) return;
+  if (!scene.cameoCommands) return spawnCameo(m);
+  if (!allowCameo) return;
+  if (!pendingCameo?.gift || m.gift) pendingCameo = m;
+}
+
+function makeCat(color) {
+  if (scene.room === 'dukun') {
+    const c = makeOyen();
+    const shadow = new THREE.Mesh(shadowGeo,shadowMat);
+    shadow.rotation.x = -PI/2; shadow.position.y = .012; shadow.scale.setScalar(.75);
+    c.root.add(shadow);
+    world.add(c.root);
+    return c;
+  }
+  const root = new THREE.Group(); const fur = mat(color), dark = mat(shade(color, -45));
+  const bodyM = M(capG(0.13, 0.32), fur, 0, 0.27, 0, root); bodyM.rotation.x = PI / 2;
+  const head = new THREE.Group(); head.position.set(0, 0.42, 0.27); root.add(head);
+  M(sphG(0.15), fur, 0, 0, 0, head);
+  for (const s of [-1, 1]) {
+    M(geo('ear', () => new THREE.ConeGeometry(0.055, 0.12, 6)), dark, s * 0.08, 0.14, 0, head);
+    M(sphG(0.025), '#111111', s * 0.055, 0.03, 0.135, head);
+  }
+  M(sphG(0.02), '#ff8fa3', 0, -0.02, 0.15, head);
+  const legs = [[-0.08, 0.17], [0.08, 0.17], [-0.08, -0.17], [0.08, -0.17]].map(([x, z]) => {
+    const g = new THREE.Group(); g.position.set(x, 0.2, z); root.add(g);
+    M(capG(0.04, 0.12), fur, 0, -0.1, 0, g);
+    return g;
+  });
+  const tail = new THREE.Group(); tail.position.set(0, 0.32, -0.25); root.add(tail);
+  M(capG(0.03, 0.3), dark, 0, 0.17, 0, tail);
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat); shadow.rotation.x = -PI / 2; shadow.position.y = 0.012; shadow.scale.setScalar(0.7); root.add(shadow);
+  root.scale.setScalar(1.5);
+  world.add(root);
+  return { root, head, legs, tail, cat: true, phase: 0, seed: Math.random() * 10, path: [], targetRot: 0 };
+}
+
+// rute masuk/keluar per ruangan (kantor lewat pintu belakang, warung dari jalan)
+const cameoSpot = () => (fromStreet() ? [0.14, 2.85] : [-0.5, 1.45]);
+const cameoIn = () => (fromStreet() ? [cameoSpot()] : [[3.3, -2.9], [2.9, 1.45], cameoSpot()]);
+const cameoOut = () => (fromStreet() ? [[STREET.x + 0.6, STREET.z]] : [[2.9, 1.45], [3.3, -2.9], [DOOR.x, WALL_Z - 0.2]]);
+
+// m (opsional) = info gift {name, gift}. Kucing lewat dari samping, sisanya masuk, beraksi, lalu pamit.
+function spawnCameo(m) {
+  const now = performance.now();
+  if (cameos.length >= 2 || now - lastCameo < 6000) return;
+  const pool = CAMEOS.filter((k) => (!k.rooms || k.rooms.includes(room)) && !cameos.some((c) => c.def.id === k.id));
+  const fav = pool.find((k) => k.rooms); // ruangan punya NPC khas (warung: kurir galon): lebih sering muncul
+  const def = (m?.id && pool.find((k) => k.id === m.id)) || (fav && Math.random() < 0.5 ? fav : pick(m ? pool.filter((k) => !k.cat) : pool)) || pool[0];
+  if (!def) return;
+  lastCameo = now;
+  let c;
+  if (def.cat) {
+    c = makeCat(pick(['#f4a261', '#e9e4da', '#3a3a3a', '#c68642']));
+    const dir = Math.random() < 0.5 ? 1 : -1, z = fromStreet() ? 2.9 : 1.9;
+    c.root.position.set(dir * 6.5, 0, z);
+    c.exit = [[-dir * 7, z]];
+    c.speed = 1.3;
+    walkTo(c, [[dir * rnd(0.2, 1.4), z]], 1.3, () => cameoShow(c));
+  } else {
+    const L = { ...lookFor(def.id + (m?.name || Math.random())), bag: null, scarf: null, phones: false, glasses: false, bow: false, ...def.look };
+    c = makeChar(L);
+    c.root.position.set(...entryPos());
+    c.carryProp = def.carry;
+    c.exit = cameoOut();
+    walkTo(c, cameoIn(), 2.3, () => cameoShow(c));
+  }
+  Object.assign(c, { def, cid: ++cameoSeq, gift: m?.gift ? m : null, state: 'in' });
+  cameos.push(c);
+}
+function cameoShow(c) {
+  const now = performance.now();
+  c.state = 'show';
+  c.showUntil = now + (c.def.cat ? 3200 : 5200);
+  c.nextFx = now;
+  c.targetRot = c.def.cat ? 0 : -0.15;
+  if (c.gift) burst(headTop(c.def.cat ? { head: c.head } : c, 0.4));
+  if (c.def.toss) setTimeout(() => { if (c.state === 'show') tossGalon(c); }, 1400); // Mang lempar galon kosong ke kurir
+  // NPC utama ikut bereaksi kalau lagi nggak sibuk
+  if (!act && !hrd.talking && !actionQueue.length) actionQueue.push({ kind: c.def.act === 'dance' ? 'joget' : c.gift ? 'love' : 'nod', sec: 3 });
+}
+// lempar galon: galon kosong terbang melengkung dari Mang ke kurir, muter, lalu ditangkap
+const flyGalon = new THREE.Group();
+M(cylG(0.13, 0.13, 0.34, 14), galonMat, 0, 0, 0, flyGalon);
+M(cylG(0.05, 0.13, 0.07, 14), galonMat, 0, 0.2, 0, flyGalon);
+M(cylG(0.045, 0.045, 0.04, 10), '#1d4ed8', 0, 0.25, 0, flyGalon);
+flyGalon.visible = false;
+world.add(flyGalon);
+let toss = null;
+function tossGalon(c) {
+  const from = headTop(hrdChar, 0.1), to = headTop(c, -0.1);
+  toss = { from, to, t0: performance.now(), dur: 1100, c };
+  flyGalon.visible = true;
+  sfx(pick(['HUPP!', 'TANGKEP!', 'NIH KOSONGNYA!']), [from.x, from.y + 0.3, from.z], true);
+  playSfx('toss');
+  if (!act && !hrd.talking && !actionQueue.length) actionQueue.push({ kind: 'nod', sec: 2 });
+}
+function updateToss(now) {
+  if (!toss) return;
+  const k = Math.min(1, (now - toss.t0) / toss.dur);
+  flyGalon.position.lerpVectors(toss.from, toss.to, k);
+  flyGalon.position.y += Math.sin(k * Math.PI) * 1.3; // lengkungan
+  flyGalon.rotation.set(k * 9, 0, k * 5);
+  if (k >= 1) {
+    flyGalon.visible = false;
+    sfx(pick(['HAP!', 'DAPET!', 'AMAN!']), [toss.to.x, toss.to.y + 0.4, toss.to.z], true);
+    if (toss.c.state === 'show') toss.c.showUntil = Math.max(toss.c.showUntil, now + 1500);
+    toss = null;
+  }
+}
+function updateCameos(now, dt) {
+  updateToss(now);
+  for (let i = cameos.length - 1; i >= 0; i--) {
+    const c = cameos[i];
+    const moving = stepChar(c, dt);
+    if (c.state === 'show') {
+      if (now > c.nextFx) {
+        c.nextFx = now + rnd(900, 1400);
+        const top = c.def.cat ? c.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.45, 0)) : headTop(c, 0.55);
+        sfx(pick(c.def.sfx), [top.x + rnd(-0.3, 0.3), top.y, top.z]);
+        if (c.gift && c.def.act === 'dance' && Math.random() < 0.5) burst(top);
+      }
+      if (now > c.showUntil) { c.state = 'out'; walkTo(c, c.exit, c.def.cat ? 1.6 : 2.3); }
+    } else if (c.state === 'out' && !moving) {
+      cameos.splice(i, 1);
+      world.remove(c.root);
+      c.faceMat?.dispose();
+      c.dispose?.();
+    }
+  }
+  if (pendingCameo && room === 'dukun' && !orb.active && !hrd.stamp && !cameos.length && now - lastCameo >= 6000) {
+    spawnCameo(pendingCameo);
+    pendingCameo = null;
+  }
+  if (!scene.cameoCommands && room !== 'dukun' && now > nextRandomCameo) {
+    nextRandomCameo = now + rnd(45000, 90000);
+    if (fromStreet() && (!allowCameo || shopBusy())) return;
+    if (!visitor || visitor.state === 'seated') {
+      const n = cameos.length;
+      spawnCameo();
+      if (cameos.length > n) playSfx('cameo');
+    }
+  }
+}
+function poseCameo(c, t) {
+  const walking = c.path.length > 0;
+  if (c.def.cat) {
+    const w = walking ? Math.sin(c.phase * 1.6) * 0.6 : 0;
+    const dt = Math.min(.1,t-(c.lastPoseTime ?? t-.1));
+    c.lastPoseTime=t;
+    c.legs.forEach((g, i) => {
+      g.rotation.x = THREE.MathUtils.damp(g.rotation.x,i === 0 || i === 3 ? w : -w,30,dt);
+    });
+    c.tailPhase = (c.tailPhase ?? c.seed) + dt*(walking ? 4 : 7);
+    c.tail.rotation.x = -0.5 + Math.sin(c.tailPhase) * 0.35;
+    c.tail.rotation.z = Math.sin(t * 3 + c.seed) * 0.3;
+    c.head.rotation.x = THREE.MathUtils.damp(c.head.rotation.x,walking ? 0 : Math.sin(t * 2) * 0.12,14,dt);
+    c.head.rotation.z = THREE.MathUtils.damp(c.head.rotation.z,walking ? 0 : Math.sin(t * 1.3) * 0.2,14,dt);
+    return;
+  }
+  if (walking) return pose(c, { mode: 'walk', arm: c.def.act === 'carry' ? 'carry' : null, armO: c.def.act === 'carry' ? 'carry' : null, eyes: 'happy', mouth: 'smile' }, t);
+  if (c.def.act === 'dance' || c.state !== 'show') return pose(c, { mode: 'stand', ...dancePose(t + c.seed) }, t);
+  pose(c, { mode: 'stand', arm: 'carry', armO: 'wave', eyes: 'happy', mouth: Math.floor(t * 4) % 2 ? 'open' : 'smile', bob: Math.abs(Math.sin(t * 5)) * 0.04 }, t);
+}
+
+function arrive(c, instant=false) {
+  if (fromStreet()) return serveStanding(c, HRD_POS, instant);
+  c.root.position.set(VCHAIR.x, 0, VCHAIR.z);
+  c.targetRot = VCHAIR.rot;
+  if (!c.followPose || instant) c.root.rotation.y = c.targetRot;
+  c.path = [];
+  c.state = 'seated';
+}
+
+function callVisitor(entry, instant) {
+  sendAway(visitor);
+  let c = waiting.get(entry.ticket);
+  if (c) waiting.delete(entry.ticket);
+  const fromQueue = Boolean(c);
+  if (!c) c = spawn(entry, ...entryPos());
+  Object.assign(c, { vip: entry.vip, npc: entry.npc, reason: entry.reason, avatar: safeAva(entry.avatar), mood: 'normal', state: 'enter' });
+  visitor = c;
+  if (fromStreet() && !fromQueue) c.root.rotation.y = c.targetRot = faceNext(0);
+  if (instant) { arrive(c,true); setShot('duo'); return; }
+  const r = c.root.position;
+  const route = fromStreet() ? [counter] : fromQueue ? [[r.x + 0.4, 1.15], [0.9, 1.2], [1.3, 1.0], [VCHAIR.x, VCHAIR.z]] : SEAT_ROUTE_FROM_DOOR;
+  walkTo(c, route, scene.room === 'dukun' ? 2.65 : 2.1, () => {
+    arrive(c);
+    setShot('duo');
+    setTimeout(() => {
+      if (!fromStreet() && !onPorch() && scene.room !== 'dukun' && visitor === c && !hrd.stamp) visitorSay((scene.askLine || 'Permisi, saya mau ngajuin... {reason}').replace('{reason}', c.reason));
+    }, 400);
+  });
+}
+
+function syncQueue(queue, instant) {
+  const spots = fromStreet() ? line : SPOTS;
+  const want = queue.slice(0, spots.length);
+  const keep = new Set(want.map((e) => e.ticket));
+  for (const [tk, c] of waiting) if (!keep.has(tk)) { waiting.delete(tk); sendAway(c); }
+  const order = [];
+  want.forEach((e, i) => {
+    let c = waiting.get(e.ticket);
+    const [sx, sz] = spots[i];
+    if (!c) {
+      const start = fromStreet() ? [entrance[0] + (i + 1) * .98, entrance[1]] : entryPos();
+      c = instant ? spawn(e, sx, sz) : spawn(e, ...start);
+      c.spot = instant ? i : -1;
+      if (instant || fromStreet()) c.root.rotation.y = c.targetRot = fromStreet() ? faceNext(i) : 0.25;
+    }
+    c.vip = e.vip;
+    c.avatar = safeAva(e.avatar);
+    if (c.spot !== i) {
+      c.spot = i;
+      const fromDoor = c.root.position.x > 2.5;
+      const path = !fromStreet() && fromDoor ? [[3.3, -2.9], [0.5, -2.3], [sx, sz]] : [[sx, sz]];
+      walkTo(c, path, 2.0);
+    }
+    order.push([e.ticket, c]);
+  });
+  waiting.clear();
+  for (const [tk, c] of order) waiting.set(tk, c);
+}
+
+// Skenario game (scene.mode = 'game'): halaman game (misal /runner/live.html) ditaruh di atas semuanya.
+let gameFrame = null;
+function applyGame(sc) {
+  const url = sc.mode === 'game' && sc.gameUrl ? sc.gameUrl : null;
+  if (!url) {
+    if (gameFrame) { gameFrame.remove(); gameFrame = null; }
+    return;
+  }
+  if (gameFrame && gameFrame.dataset.url === url) return;
+  gameFrame?.remove();
+  gameFrame = document.createElement('iframe');
+  gameFrame.src = url;
+  gameFrame.dataset.url = url;
+  gameFrame.allow = 'autoplay';
+  gameFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#10182c';
+  document.body.appendChild(gameFrame);
+}
+const questions = [
+  'Mbah, khodamku lagi ngapain?',
+  'Jodohku orang baru atau teman lama?',
+  'Mbah, bakat terpendamku apa?',
+  'Rezekiku datang dari mana, Mbah?',
+  'Aku cocok kerja di bidang apa?',
+];
+const followUp = new Map(Object.entries({
+  khodam: 'Khodamku cocoknya kerja apa?',
+  jodoh: 'Kalau ketemu, siapa yang nyapa dulu?',
+  karier: 'Skill apa yang perlu aku asah?',
+  rezeki: 'Peluang apa yang sering aku lewatkan?',
+  sifat: 'Apa yang bikin aku gampang diingat?',
+  nasib: 'Minggu ini aku perlu coba apa?',
+  solusi: 'Langkah kecil pertamaku apa, Mbah?',
+}));
+let promptTimer, questionIndex = 0, readingKey;
+function renderReading(s) {
+  const c = s.current;
+  const busy = s.paused || s.hostLive || s.hostAuto;
+  const name = c?.entry.name;
+  const result = c?.phase === 'verdict';
+  const status = !s.live && !c ? 'Menunggu live TikTok' : s.paused ? 'Sesi dijeda' : s.hostLive ? 'Host lagi ngobrol' : s.hostAuto ? 'Mbah istirahat'
+    : c ? (result ? 'Terawangan' : 'Menerawang') + ' · ' + name : 'Mbah Kerjo siap menjawab';
+  if ($('reading').textContent !== status) $('reading').textContent = status;
+  const key = JSON.stringify([busy, c?.entry.ticket, c?.phase, s.joinMode]);
+  if ($('prompt') && key === readingKey) return;
+  readingKey = key;
+  clearInterval(promptTimer);
+  const next = !busy && result && followUp.get(String(c.tags?.topik || '').toLowerCase());
+  $('hook').innerHTML = '<b></b><span id="prompt"></span>';
+  $('hook').firstChild.textContent = busy ? 'Mbah Kerjo' : next ? 'Penasaran? Coba tanya lagi' : 'Tulis pertanyaanmu di komentar';
+  const show = (question) => {
+    const el = $('prompt');
+    el.textContent = busy ? 'Khodam · Jodoh · Karier' : '“' + (s.joinMode === 'any' ? '' : s.scenario.command + ' ') + question + '”';
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate([{ opacity: 0, transform: 'translateY(.25em)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' });
+    placeSides();
+  };
+  const rotate = () => show(questions[questionIndex++ % questions.length]);
+  if (next || busy) show(next);
+  else {
+    rotate();
+    promptTimer = setInterval(rotate, 8500);
+  }
+}
+
+function render(s) {
+  const now = performance.now();
+  const th = s.scenario.theme || {};
+  const root = document.documentElement.style;
+  if (th.accent) root.setProperty('--accent', th.accent);
+  if (th.bg) root.setProperty('--bg', th.bg);
+  if (th.panel) root.setProperty('--panel', th.panel);
+  const logo = th.logo || '/brand-logo.png'; // logo pojok kiri atas: bisa diganti per skenario (theme.logo)
+  for (const im of document.querySelectorAll('img.brand')) if (im.getAttribute('src') !== logo) im.setAttribute('src', logo);
+  scene = { ...(s.scenario.scene || {}), npc: s.scenario.npc };
+  allowCameo = s.npcEnabled;
+  if (!scene.cameoCommands || !allowCameo) pendingCameo = null;
+  applyGame(scene);
+  paused = s.paused;
+  hostLive = Boolean(s.hostLive);
+  applyRoom(scene.room);
+  ensureHrd();
+  drawPlate(s.scenario.npc.name);
+  drawPoster(scene.poster);
+
+  $('title').textContent = s.scenario.title;
+  $('subtitle').innerHTML = esc(s.scenario.subtitle).replace(esc(s.scenario.command), `<code>${esc(s.scenario.command)}</code>`);
+  whoDefault = `${s.scenario.npc.name} · ${s.scenario.npc.role}`;
+  if (!playing) $('who').textContent = whoDefault;
+  $('qsize').textContent = s.queueSize;
+  $('served').textContent = s.stats.served;
+  $('gifts').textContent = s.stats.gifts;
+  if (scene.room === 'dukun' && room === 'dukun' && !firstState && s.stats.likes > Number($('likes').textContent))
+    roomObj?.onLike?.();
+  $('likes').textContent = s.stats.likes;
+
+  const c = s.current;
+  const instant = firstState;
+  document.body.classList.toggle('serving', hasOrder() && Boolean(c));
+  if (!hasOrder() || !c) {
+    document.body.classList.remove('ordering');
+    $('question')._order = null;
+  }
+  firstState = false;
+  $('stage').classList.toggle('vip', Boolean(c?.entry.vip));
+
+  if (!c) {
+    if (visitor) { sendAway(visitor); visitor = null; }
+    resetStamp();
+    lastPhaseKey = '';
+    if (!playing) idleDialog(s);
+  } else {
+    // Kamera melebar saat pengunjung menuju tempat pelayanan.
+    if (!visitor || visitor.ticket !== c.entry.ticket) {
+      resetStamp();
+      callVisitor(c.entry, instant);
+      if (!instant) {
+        setShot('room');
+        if (fromStreet()) sfx(pick(['PERMISI!', 'MANG!', 'BELI!']), [3.4, 2.4, 2.4], true);
+        else if (onPorch()) sfx('permisi...', [2.9, 2.2, -2.6]);
+        else sfx('DING DONG!', [DOOR.x - 0.6, 2.9, WALL_Z + 0.3], true);
+      }
+      if (!playing && c.line) sayLine(c.line, true, 4000); // baru nyambung di tengah giliran
+      hrd.until = 0; // langsung pura-pura sibuk
+      const ticket = c.entry.ticket;
+      setTimeout(() => {
+        if (visitor?.ticket === ticket && !hrd.talking && scene.gagLines?.length) mutter(pick(scene.gagLines), 2800);
+      }, 2600);
+    }
+    if (hasOrder()) {
+      visitor.orderText = c.orderText || '';
+      visitor.avatar = safeAva(c.entry.avatar);
+    }
+    $('hud').className = 'hud';
+    $('hud').innerHTML = scene.room === 'dukun' ? `Giliran <b>${esc(c.entry.name)}</b>`
+      : onPorch() ? `${esc(s.scenario.npc.name)} mendengarkan <b>${esc(c.entry.name)}</b>` : c.entry.npc
+      ? `NPC <b>${esc(c.entry.name)}</b> nyerobot — "${esc(c.entry.reason)}" · <b>${esc(joinHint(s))}</b> biar kamu yang dipanggil`
+      : `Melayani <b>${esc(c.entry.name)}</b>${c.entry.vip ? ' 👑' : ''} — "${esc(c.entry.reason)}"`;
+    const key = c.entry.ticket + c.phase;
+    if (c.phase === 'verdict' && key !== lastPhaseKey) {
+      // Tunggu pembeli sampai di etalase sebelum memunculkan barang.
+      if (visitor.state === 'enter' && !fromStreet()) arrive(visitor);
+      if (!fromStreet() || visitor.state === 'counter') setShot('duo');
+      $('stamp').textContent = c.verdict;
+      hrd.approved = c.approved;
+      hrd.tags = c.tags || null;
+      hrd.stamp = now + 650;
+      hrd.stampDone = false;
+      hrd.gag = 'none';
+      $('vbub').classList.remove('show');
+    }
+    lastPhaseKey = key;
+  }
+  syncQueue(s.queue, instant);
+  renderMood(s);
+
+  $('qwait').textContent = s.queueSize ? `${s.queueSize} orang menunggu giliran` : '';
+  lastState = s;
+
+  renderBoards(s.leaderboard);
+  renderTiers(s);
+  renderGim(s.gimmick);
+  // hook: teks dari skenario, *kata* = disorot. Kosong = disembunyikan.
+  const hook = s.scenario.scene?.hook || '';
+  $('hook').hidden = !hook;
+  if (scene.room === 'dukun') renderReading(s);
+  else {
+    clearInterval(promptTimer);
+    $('hook').innerHTML = esc(hook).replace(/\*([^*]+)\*/g, '<b>$1</b>');
+  }
+  placeSides();
+  $('howto').innerHTML = scene.room === 'dukun'
+    ? allowCameo ? 'Panggil tamu · <code>!oyen</code> <code>!bakso</code> <code>!joget</code>' : 'Tap layar biar kristal bersinar'
+    : s.joinMode === 'any'
+    ? `<b>${esc(s.scenario.title)}</b> · <code>komen apa aja</code> = langsung masuk antrean`
+    : `<b>${esc(s.scenario.title)}</b> · ${esc(s.scenario.subtitle).replace(esc(s.scenario.command), `<code>${esc(s.scenario.command)}</code>`)}`;
+}
+
+// Kolom samping (top donatur / penyemangat / daftar gift) selalu mulai di bawah logo + banner hook,
+// biar nggak ketutup. Hook kosong = balik ke posisi bawaan CSS.
+function placeSides() {
+  const hook = $('hook');
+  const top = hook.hidden ? '' : `${Math.ceil(hook.getBoundingClientRect().bottom + window.innerHeight * 0.015)}px`;
+  document.querySelectorAll('.side').forEach((el) => { el.style.top = top; });
+}
+window.addEventListener('resize', placeSides);
+
+// papan top spender / top like (aturan minimal & jumlah diatur di admin)
+// teks ajakan ikut: "ketik !rusak" atau "komen apa aja", sesuai mode di admin
+const joinHint = (s) => (s.joinMode === 'any' ? 'komen apa aja' : `ketik ${s.scenario.command}`);
+// Papan selalu tampil kalau diaktifkan (rules.leaderboard.enabled). Belum ada yang lolos minimal = ajakan.
+function renderBoards(lb) {
+  if (!lb) { $('lbSpend').hidden = true; $('lbLike').hidden = true; return; }
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const list = (rows, head, unit, empty) => `<h3>${head}</h3>` + (rows.length
+    ? rows.map((r, i) => `<div class="r"><i>${MEDAL[i] || i + 1}</i><span class="n">${esc(r.name)}</span><b>${unit}${r.value.toLocaleString('id-ID')}</b></div>`).join('')
+    : `<div class="empty">${esc(empty)}</div>`);
+  $('lbSpend').innerHTML = list(lb.spenders || [], '🏆 TOP DONATUR', '💎', 'belum ada donatur hari ini');
+  $('lbLike').innerHTML = list(lb.likers || [], '❤️ TOP PENYEMANGAT', '❤ ', `belum ada, tap-tap layar ${lb.minLikes || 50}x biar namamu di sini`);
+  $('lbSpend').hidden = false;
+  $('lbLike').hidden = false;
+}
+
+// popup avatar gede tiap ada yang gift: antri satu-satu biar nggak numpuk
+const giftPops = [];
+let giftPopBusy = false;
+function queueGiftPop(m) {
+  if (giftPops.length >= 4) giftPops.shift(); // kebanyakan: yang paling lama dibuang
+  giftPops.push(m);
+  playSfx('gift');
+  requestCameo({ name: String(m.name || '').slice(0, 18), gift: m.gift });
+  if (!giftPopBusy) nextGiftPop();
+}
+function nextGiftPop() {
+  const m = giftPops.shift();
+  if (!m) { giftPopBusy = false; return; }
+  giftPopBusy = true;
+  const el = document.createElement('div');
+  el.className = 'gpop';
+  if (fromStreet()) {
+    const box = document.createElement('div');
+    box.className = 'box';
+    const name = document.createElement('div'), gift = document.createElement('div');
+    name.className = 'nm'; name.textContent = m.name;
+    gift.className = 'gf'; gift.textContent = 'Kirim ' + m.gift + (m.count > 1 ? ' ×' + m.count : '');
+    box.append(shopPhoto(m.name, m.avatar), name, gift);
+    el.appendChild(box);
+  } else {
+    const ava = safeAva(m.avatar)?.replace(/'/g, '%27');
+    const initial = esc((String(m.name || '?').trim()[0] || '?').toUpperCase());
+    const sparks = ['✨', '💖', '⭐', '🎉', '💛', '✨', '🌟', '💫'].map((c, i) => {
+      const a = (i / 8) * Math.PI * 2, d = 9 + Math.random() * 4;
+      return `<span class="sp" style="--dx:${(Math.cos(a) * d).toFixed(1)}em;--dy:${(Math.sin(a) * d).toFixed(1)}em;animation-delay:${(0.15 + i * 0.04).toFixed(2)}s">${c}</span>`;
+    }).join('');
+    el.innerHTML = `<div class="box">${m.npc ? `<div class="hd">💬 Disapa ${esc(m.npc)}</div>` : ''}<div class="ring"><div class="pic"${ava ? ` style="background-image:url('${ava}')"` : ''}>${ava ? '' : initial}</div></div><div class="nm">${esc(m.name)}</div><div class="gf">🎁 kirim ${esc(m.gift)}${m.count > 1 ? ` x${Number(m.count) || 1}` : ''}</div></div>${sparks}`;
+  }
+  $('stage').appendChild(el);
+  setTimeout(() => el.classList.add('out'), 3000);
+  setTimeout(() => { el.remove(); nextGiftPop(); }, 3500);
+}
+
+// ---------- pop-up komentar penonton ----------
+// Satu-satu, posisi dibaca dari state terbaru saat tampil. Komen numpuk: yang paling lama dibuang.
+let lastState = null, commentBusy = false;
+const comments = [];
+new ResizeObserver(() => $('stage').style.setProperty('--panel-h', `${$('pbottom').offsetHeight}px`)).observe($('pbottom'), { box: 'border-box' });
+function queueComment(m) {
+  const same = comments.findIndex((c) => c.ticket === m.ticket);
+  if (same >= 0) comments.splice(same, 1);
+  comments.push(m);
+  if (comments.length > 4) comments.shift();
+  if (!commentBusy) nextComment();
+}
+function nextComment() {
+  commentBusy = comments.length > 0;
+  if (!commentBusy) return;
+  if (orb.active || hug.active || giftPopBusy) return void setTimeout(nextComment, 600); // jangan rebutan layar
+  const m = comments.shift();
+  const s = lastState;
+  let position = m.position, total = m.total;
+  if (s) {
+    const at = s.queue.findIndex((e) => e.ticket === m.ticket);
+    if (s.current?.entry.ticket === m.ticket) position = 0;
+    else if (at >= 0) { position = at + 1; total = s.queueSize; }
+    else if (s.queueSize <= s.queue.length && s.queueSize) return nextComment(); // sudah selesai / dicoret
+    else total = Math.max(position, s.queueSize);
+  }
+  if (!position && hasOrder()) return nextComment(); // komennya sudah tampil di balon tamu
+  const el = document.createElement('div');
+  el.className = `cpop${m.vip ? ' vip' : ''}`;
+  el.innerHTML = '<div><div class="who"></div><div class="msg"></div></div><div class="pos"><b></b><small></small></div>';
+  el.prepend(shopPhoto(m.name, m.avatar));
+  el.querySelector('.who').textContent = m.name;
+  el.querySelector('.msg').textContent = m.text;
+  el.querySelector('.pos b').textContent = position ? `Ke-${position}` : 'Giliranmu';
+  el.querySelector('.pos small').textContent = position ? `dari ${total}${onPorch() ? '' : ' antrean'}` : 'sekarang';
+  $('comment').replaceChildren(el);
+  const hold = comments.length ? 2600 : 4500;
+  setTimeout(() => el.classList.add('out'), hold);
+  setTimeout(() => { el.remove(); nextComment(); }, hold + 280);
+}
+
+// legenda gift: diambil dari rules.json lewat state (biar penonton tahu harga prioritas)
+let tiersKey = '';
+function renderTiers(s) {
+  const items = s.giftMenu || [];
+  // judul kotak per skenario: scene.giftMenuTitle (misal dukun: SESAJEN)
+  const title = s.scenario?.scene?.giftMenuTitle || '🎁 GIFT & HADIAH';
+  const key = JSON.stringify([title, items]);
+  if (key === tiersKey) return;
+  tiersKey = key;
+  $('gmenuTitle').textContent = title;
+  $('gmenuList').innerHTML = items.map((i) => `<div class="row"><span class="ic">${esc(i.icon)}</span><span class="tx"><span class="t">${esc(i.title)}</span><span class="s">${esc(i.sub)}</span></span></div>`).join('');
+  $('gmenu').hidden = !items.length;
+}
+
+// gimmick: polling (bar 1 vs 2), satu kata (jumlah ikut, lalu kata teratas), kirim semangat
+let gimTimer = 0, gimKey = '';
+function renderGim(g) {
+  const key = JSON.stringify(g ? { ...g, left: undefined } : null);
+  if (key === gimKey) return; // sama persis: biarin hitung mundurnya jalan
+  gimKey = key;
+  const box = $('gim');
+  clearInterval(gimTimer);
+  box.classList.toggle('lamp', Boolean(g?.lantern));
+  if (!g) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  if (g.lantern) {
+    box.innerHTML = `<div class="q"><span>Komen <code>semangat</code>, kirim lampion ke ${esc(g.to)}</span>${g.n ? `<span class="n">🏮 ${g.n} siap terbang</span>` : ''}</div>`;
+    return;
+  }
+  const end = performance.now() + (g.left || 0) * 1000;
+  const draw = () => {
+    const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    const t = g.done ? 'HASIL' : `${left} detik`;
+    if (g.kind === 'poll') {
+      const tot = g.v[0] + g.v[1] || 1;
+      const row = (i, label) => `<div class="opt"><span class="k">${i + 1}</span><span class="l">${esc(label)}</span><span class="bar"><i style="width:${Math.round((g.v[i] / tot) * 100)}%"></i></span><b>${g.v[i]}</b></div>`;
+      box.innerHTML = `<div class="hd">📊 POLLING <span>${t}</span></div><div class="q">${esc(g.q)} ${g.done ? '' : '· ketik <code>1</code> atau <code>2</code>'}</div>${row(0, g.a)}${row(1, g.b)}`;
+    } else if (g.kind === 'kata') {
+      box.innerHTML = `<div class="hd">💭 SATU KATA HARI INI <span>${t}</span></div>` + (g.done
+        ? `<div class="words">${g.top.map((w) => `<span>${esc(w.w)} ×${w.n}</span>`).join('')}</div>`
+        : `<div class="q">Komen <b>satu kata</b> soal harimu · ${g.n} orang udah ikut</div>`);
+    } else if (g.kind === 'semangat') {
+      box.innerHTML = `<div class="hd">💌 KIRIM SEMANGAT <span>${t}</span></div><div class="q">buat <b>${esc(g.to)}</b> · komen <code>semangat ...</code> · ${g.n} terkirim</div>`;
+    }
+    if (!left && !g.done) clearInterval(gimTimer);
+  };
+  draw();
+  if (!g.done) gimTimer = setInterval(draw, 1000);
+}
+
+// meteran mood: like/gift/follow ngisi bar, penuh = Cuti Bersama
+let moodTimer = 0;
+function renderMood(s) {
+  const m = s.mood;
+  if (!m?.goal) { $('mood').style.display = 'none'; return; }
+  $('mood').style.display = '';
+  const wasEvent = performance.now() < eventEnd;
+  eventEnd = m.eventLeft ? performance.now() + m.eventLeft * 1000 : 0;
+  if (m.eventLeft && !wasEvent) { burst(new THREE.Vector3(0, 2.2, 0)); toast({ kind: 'vip', text: `🎉 ${m.title}!` }); }
+  const pct = Math.min(100, (m.value / m.goal) * 100);
+  $('moodFill').style.width = `${m.eventLeft ? 100 : pct}%`;
+  $('moodEm').textContent = m.eventLeft ? '🥳' : pct < 34 ? '😠' : pct < 67 ? '😒' : pct < 90 ? '🙂' : '😍';
+  $('mood').classList.toggle('event', Boolean(m.eventLeft));
+  clearInterval(moodTimer);
+  const npcName = s.scenario.npc.name;
+  if (scene.room === 'dukun') $('moodEm').textContent = '✦';
+  if (onPorch()) $('moodEm').textContent = '☕';
+  const label = () => {
+    const left = Math.max(0, Math.ceil((eventEnd - performance.now()) / 1000));
+    if (scene.room === 'dukun') {
+      $('moodLbl').textContent = left ? `${m.title} · ${left} detik` : `Energi kristal  ${m.value}/${m.goal}  ·  Tap layar untuk mengisi`;
+      return;
+    }
+    if (onPorch()) {
+      $('moodLbl').textContent = left ? `${m.title}, semua curhat dibalas lebih cepat · ${left} detik` : `Hangatnya teras ${m.value}/${m.goal}, tap layar buat nambah`;
+      return;
+    }
+    if (left) $('moodLbl').textContent = `🎉 ${m.title}! Semua di-ACC · ${joinHint(s)} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    else $('moodLbl').textContent = `Mood ${npcName} ${m.value}/${m.goal} · tap-tap layar ❤ ${scene.moodHint || 'biar luluh'}, penuh = ${m.title}`;
+  };
+  label();
+  if (m.eventLeft) moodTimer = setInterval(label, 1000);
+}
+
+function resetStamp() {
+  clearTimeout(notaTimer);
+  $('nota').classList.remove('show');
+  endOrb();
+  orb.ticket = null;
+  endHug();
+  hug.ticket = null;
+  hrd.stamp = 0;
+  hrd.stampDone = false;
+  stampMark.visible = false;
+  $('stamp').className = 'stamp';
+}
+
+function idleDialog(s) {
+  $('hud').className = 'hud idle';
+  $('hud').textContent = s.hostAuto ? `☕ ${s.scenario.npc.name} istirahat sebentar. Komen tetap masuk antrian.`
+    : s.hostLive ? `🎤 Host lagi ngobrol langsung sama kalian. ${s.scenario.npc.name} ikut dengerin.`
+    : s.scenario.scene?.room === 'curhat' ? (s.paused ? `${s.scenario.npc.name} istirahat sebentar.`
+      : s.queueSize ? `${s.scenario.npc.name} lagi nyeduh kopi buat tamu berikutnya.`
+      : `Kursinya masih kosong. ${s.joinMode === 'any' ? 'Komen' : `Ketik ${s.scenario.command} lalu`} ceritamu.`)
+    : s.scenario.scene?.room === 'warung' ? (s.paused ? 'Mang Usep istirahat sebentar.' :
+      s.queueSize ? 'Mang Usep lagi siapin pesanan berikutnya…' :
+      s.joinMode === 'any' ? 'Mangga, siapa yang mau jajan duluan?' : `Ketik ${s.scenario.command} diikuti pesananmu`)
+    : s.paused ? `Loket istirahat. ${s.scenario.npc.name} lagi tidur siang, jangan dibangunin.`
+    : s.queueSize ? `Bentar, ${s.scenario.npc.name} lagi nyiapin panggilan berikutnya...`
+    : `Belum ada antrian. ${joinHint(s)[0].toUpperCase()}${joinHint(s).slice(1)} kalau berani.`;
+}
+
+// balon omongan HRD di atas kepalanya
+let sayTimer = 0;
+function sayLine(text, instant = false, hideAfter = 0) {
+  clearTimeout(sayTimer);
+  $('say').classList.add('show');
+  $('vbub').classList.remove('show');
+  $('mutter').classList.remove('show');
+  typeText(text, instant);
+  if (hideAfter) sayTimer = setTimeout(hideSay, hideAfter);
+}
+function hideSay() {
+  $('say').classList.remove('show', 'tip', 'ask');
+  lastTyped = '';
+}
+
+// efek mesin ketik di balon
+let typeTimer = 0;
+let lastTyped = '';
+function typeText(text, instant = false) {
+  if (text === lastTyped) return;
+  lastTyped = text;
+  clearInterval(typeTimer);
+  const el = $('txt');
+  if (instant) { el.textContent = text; return; }
+  let i = 0;
+  const step = Math.max(1, Math.round(text.length / 60));
+  typeTimer = setInterval(() => {
+    i = Math.min(text.length, i + step);
+    el.textContent = text.slice(0, i);
+    if (i >= text.length) clearInterval(typeTimer);
+  }, 30);
+}
+
+function toast({ kind, text }) {
+  if (kind === 'follow' || kind === 'share') playSfx('follow');
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = text;
+  const box = $('toasts');
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.remove(), 4200);
+  if (kind === 'vip' || kind === 'big') {
+    const f = document.createElement('div');
+    f.className = 'flash';
+    document.body.appendChild(f);
+    setTimeout(() => f.remove(), 1300);
+  }
+}
+
+// Putar suara berurutan, lalu lapor ke server supaya giliran berikutnya jalan.
+function playNext() {
+  if (playing || !speakQueue.length) return;
+  const msg = speakQueue.shift();
+  if (msg.event === 'violation' && !msg.sfxDone && SFX_VOL) { // komen melanggar: bunyi "hus hus" dulu, baru NPC ngomong
+    msg.sfxDone = true;
+    speakQueue.unshift(msg);
+    playing = true;
+    playSfx('viol');
+    setTimeout(() => { playing = false; playNext(); }, 1300);
+    return;
+  }
+  playing = true;
+  hrd.talking = true;
+  if (msg.phase === 'ask' && scene.room === 'dukun') {
+    questionTicket = msg.ticket || visitor?.ticket;
+    const balloon = $('question');
+    balloon._sizeKey = null;
+    balloon.firstElementChild.textContent = msg.who?.name || 'Penonton';
+    balloon.children[1].textContent = msg.text;
+    balloon.classList.toggle('long', msg.text.length > 84);
+  }
+  $('who').textContent = msg.phase === 'tip' ? `💡 Tips · ${whoDefault.split(' · ')[0]}`
+    : msg.phase === 'yap' ? `💬 ${whoDefault.split(' · ')[0]}`
+    : msg.phase === 'ask' ? `🗣️ ${msg.who?.name || 'Penonton'}`
+    : whoDefault;
+  const askAva = msg.phase === 'ask' && safeAva(msg.who?.avatar);
+  if (askAva) $('who').innerHTML = `<i class="pic" style="${esc(avaCss(askAva))}"></i>${esc($('who').textContent)}`;
+  $('say').classList.toggle('tip', msg.phase === 'tip');
+  $('say').classList.toggle('ask', msg.phase === 'ask');
+  sayLine(msg.text);
+  if (msg.who && !scene.cameoCommands && (!fromStreet() ||
+      (msg.phase !== 'ask' && msg.who.kind !== 'gift' && !shopBusy()))) spawnGuest(msg.who);
+  let done = false;
+  const finish = (report = true) => {
+    if (done) return;
+    done = true;
+    retrySpeech = null;
+    $('unlock').style.display = 'none';
+    $('audio').onended = $('audio').onerror = null;
+    currentFinish = null;
+    hrd.talking = false;
+    questionTicket = null;
+    document.body.classList.remove('asking');
+    if (msg.phase === "verdict") { // jawaban selesai dibacakan: lepas zoom bola sebentar lagi
+      orb.doneTicket = visitor?.ticket ?? null;
+      if (orb.active) orb.until = Math.min(orb.until, performance.now() + 1200);
+      const cur = lastState?.current;
+      if (cur?.card && visitor && cur.entry.ticket === visitor.ticket) startHug(visitor, cur.card.text);
+    }
+    if (msg.phase === 'ask' && scene.room === 'dukun') hideSay();
+    else sayTimer = setTimeout(hideSay, 2200);
+    hrd.until = performance.now() + 1500; // jeda sebentar sebelum gaya ngeselin lagi
+    playing = false;
+    if (report && ws.readyState === 1) ws.send(JSON.stringify({ type: 'spoken', id: msg.id }));
+    playNext();
+  };
+  currentFinish = finish;
+  if (!msg.audio) return setTimeout(finish, 1200 + msg.text.length * 70);
+  const a = $('audio');
+  a.src = msg.audio;
+  a.onended = () => finish();
+  a.onerror = () => {
+    console.warn('[audio] File suara gagal dimuat', a.error?.code);
+    finish();
+  };
+  function playSpeech() {
+    if (done) return;
+    retrySpeech = null;
+    $('unlock').style.display = 'none';
+    a.play().catch(err => {
+      if (done) return;
+      if (err.name === 'NotAllowedError') {
+        retrySpeech = playSpeech;
+        $('unlock').style.display = 'block';
+        return;
+      }
+      console.warn('[audio] Pemutaran gagal',err.name);
+      finish();
+    });
+  }
+  playSpeech();
+}
+// NPC diusir karena penonton asli datang: potong omongan yang lagi jalan
+let currentFinish = null, retrySpeech = null;
+function stopSpeaking() {
+  $('audio').pause();
+  $('say').classList.remove('tip', 'ask');
+  $('who').textContent = whoDefault;
+  currentFinish?.();
+  if (visitor?.npc) {
+    const top = headTop(visitor, 0.6);
+    sfx(pick(['diusir~', 'yaah...', 'minggir!']), [top.x, top.y + 0.3, top.z]);
+  }
+}
+$('unlock').onclick = () => retrySpeech?.();
+
+connect();
+</script>
+</body>
+</html>

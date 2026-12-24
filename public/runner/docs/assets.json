@@ -1,0 +1,158 @@
+[
+  {
+    "id": "micromanager_boss",
+    "category": "chasers",
+    "name_id": "Bos Serba Target",
+    "visual": "Bos berbadan besar dengan dasi merah, alis tebal, dan papan KPI bergambar grafik menanjak."
+  },
+  {
+    "id": "office_gossip",
+    "category": "chasers",
+    "name_id": "Rekan Tukang Spill",
+    "visual": "Rekan kantor bertubuh besar dengan lanyard, ponsel biru, dan gelembung gosip yang memantul di belakangnya."
+  },
+  {
+    "id": "jammed_printer",
+    "category": "ground_obstacles",
+    "name_id": "Printer Ngadat",
+    "visual": "Printer abu-abu dengan kertas kusut menjulur dari baki dan lampu merah berkedip."
+  },
+  {
+    "id": "fingerprint_gate",
+    "category": "ground_obstacles",
+    "name_id": "Absen Fingerprint Error",
+    "visual": "Palang pintu setinggi lutut dengan pemindai sidik jari dan ikon X merah."
+  },
+  {
+    "id": "deadline_stack",
+    "category": "ground_obstacles",
+    "name_id": "Deadline Numpuk",
+    "visual": "Tumpukan map kertas miring dengan stempel tenggat merah di map paling atas."
+  },
+  {
+    "id": "overtime_desk",
+    "category": "ground_obstacles",
+    "name_id": "Meja Lembur",
+    "visual": "Meja rendah dengan laptop menyala, bungkus mi instan, dan jam dinding kecil bertanda tengah malam."
+  },
+  {
+    "id": "monday_alarm",
+    "category": "ground_obstacles",
+    "name_id": "Alarm Senin Pagi",
+    "visual": "Jam weker merah berlonceng ganda, dengan kalender kecil bertuliskan SEN."
+  },
+  {
+    "id": "commute_gridlock",
+    "category": "ground_obstacles",
+    "name_id": "Macet Berangkat Kantor",
+    "visual": "Dua motor terjebak bumper mobil, tampak samping dengan lampu rem merah."
+  },
+  {
+    "id": "pantry_gallon",
+    "category": "ground_obstacles",
+    "name_id": "Galon Kosong Titipan Anak Baru",
+    "visual": "Galon biru kosong tergeletak dengan segel tutup putih yang masih nempel."
+  },
+  {
+    "id": "expense_receipts",
+    "category": "ground_obstacles",
+    "name_id": "Klaim Reimburse Ditolak",
+    "visual": "Gundukan struk parkir dan nota bensin dengan cap TOLAK warna merah."
+  },
+  {
+    "id": "surprise_meeting",
+    "category": "air_obstacles",
+    "name_id": "Rapat Dadakan",
+    "visual": "Undangan kalender biru selebar pintu dengan ikon kamera dan tanda seru merah."
+  },
+  {
+    "id": "overnight_group_chat",
+    "category": "air_obstacles",
+    "name_id": "Grup WA Kantor Jam Sebelas",
+    "visual": "Rangkaian gelembung chat di udara, dengan ikon ponsel dan satu pesan berbunyi PING."
+  },
+  {
+    "id": "kpi_dashboard",
+    "category": "air_obstacles",
+    "name_id": "Dashboard KPI Merah Semua",
+    "visual": "Papan gantung dengan tiga batang grafik merah dan panah target yang menonjol ke bawah."
+  },
+  {
+    "id": "vacation_call",
+    "category": "air_obstacles",
+    "name_id": "Video Call Pas Cuti",
+    "visual": "Jendela panggilan masuk biru dengan avatar bos dan tombol merah di bagian bawah."
+  },
+  {
+    "id": "town_hall_banner",
+    "category": "air_obstacles",
+    "name_id": "Spanduk Town Hall Wajib Hadir",
+    "visual": "Spanduk kain abu-abu melintang dengan klip gantung dan tulisan WAJIB HADIR."
+  },
+  {
+    "id": "client_revision",
+    "category": "projectiles",
+    "name_id": "Revisi Klien final_final_v3",
+    "visual": "Lembar dokumen terlipat dengan label v3 dan coretan merah di sudut."
+  },
+  {
+    "id": "hr_warning_letter",
+    "category": "projectiles",
+    "name_id": "Surat Peringatan HR",
+    "visual": "Amplop putih bersegel SP merah yang berputar saat dilempar."
+  },
+  {
+    "id": "reply_all_email",
+    "category": "projectiles",
+    "name_id": "Email Reply All",
+    "visual": "Ikon amplop biru berekor tiga garis putih, meluncur dalam rentetan pendek."
+  },
+  {
+    "id": "office_stapler",
+    "category": "projectiles",
+    "name_id": "Stapler Si Paling Urgent",
+    "visual": "Stapler abu-abu dengan stiker URGENT merah dan mulut staples putih."
+  },
+  {
+    "id": "unassigned_ticket",
+    "category": "projectiles",
+    "name_id": "Tiket Kerjaan Salah Lempar",
+    "visual": "Kartu tugas dengan panah melengkung dan foto profil kotak yang dicoret."
+  },
+  {
+    "id": "iced_coffee",
+    "category": "powerups_collectibles",
+    "name_id": "Es Kopi Susu",
+    "visual": "Gelas pendek warna kraft dengan es batu biru, sedotan, dan garis busa putih."
+  },
+  {
+    "id": "payday_bonus",
+    "category": "powerups_collectibles",
+    "name_id": "Gajian Akhirnya Masuk",
+    "visual": "Notifikasi transfer dengan simbol Rp. Warna abu-abu berubah jadi biru saat statusnya MASUK."
+  },
+  {
+    "id": "leave_pass",
+    "category": "powerups_collectibles",
+    "name_id": "Cuti Di-ACC",
+    "visual": "Lembar pengajuan cuti dengan cap ACC biru besar dan pojok kertas terlipat."
+  },
+  {
+    "id": "weekend_calendar",
+    "category": "powerups_collectibles",
+    "name_id": "Akhirnya Jumat Sore",
+    "visual": "Kalender meja kecil terbuka di hari SAB–MIN, dengan dua kotak biru."
+  },
+  {
+    "id": "free_snack",
+    "category": "powerups_collectibles",
+    "name_id": "Gorengan Pantry",
+    "visual": "Satu bakwan bergerigi dan cabai kecil dalam bungkus kertas off-white."
+  },
+  {
+    "id": "commuter_pass",
+    "category": "powerups_collectibles",
+    "name_id": "Saldo KRL Aman",
+    "visual": "Kartu transportasi biru dengan ikon kereta putih dan simbol saldo penuh."
+  }
+]

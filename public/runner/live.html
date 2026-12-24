@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catch Me</title>
+<style>
+  @font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url(brand/fonts/BarlowCondensed-ExtraBold.ttf) format('truetype'); }
+  @font-face { font-family: 'DM Sans'; font-weight: 100 1000; src: url(brand/fonts/DMSans.ttf) format('truetype'); }
+  :root { --ink: #191919; --paper: #F3EBDD; --hot: #F06432; --bad: #FF6B8B; --good: #7CFC9A; --gold: #FFD34D; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #10182c; color: var(--paper); font-family: 'DM Sans', sans-serif; }
+  .bc { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+  #app { position: relative; width: 100%; height: 100%; display: grid; }
+  #stage { position: relative; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+  /* panel */
+  .panel { background: rgba(25, 25, 25, .82); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 10px 12px; }
+  h2 { font-size: 20px; line-height: 1; margin-bottom: 6px; }
+  /* list gift: kiri = hambatan, kanan = buff */
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .legend h3 { font-size: 17px; line-height: 1; margin-bottom: 4px; }
+  .legend h3.bad { color: var(--bad); }
+  .legend h3.good { color: var(--good); }
+  .legend ul { list-style: none; display: grid; gap: 4px; align-content: start; }
+  .legend li { display: grid; grid-template-columns: 24px 1fr; column-gap: 6px; align-items: center; line-height: 1.1; }
+  .legend li span { grid-row: span 2; font-size: 18px; text-align: center; }
+  .legend li b { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; }
+  .legend li em { font-style: normal; font-weight: 700; font-size: 14px; }
+  #legend-bad em { color: var(--bad); }
+  #legend-good em { color: var(--good); }
+  .boards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .boards h2.bad { color: var(--bad); }
+  .boards h2.good { color: var(--good); }
+  .boards ol { list-style: none; display: grid; gap: 3px; }
+  .boards li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; font-size: 15px; font-weight: 700; }
+  .boards li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .boards li i { font-style: normal; color: var(--gold); }
+  .boards li.empty { display: block; opacity: .5; font-weight: 400; }
+  /* feed gift: kiri = jegal (merah), kanan = bantuan (hijau) */
+  .feeds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+  .feed { list-style: none; display: grid; gap: 4px; align-content: start; }
+  .feed li { font-size: 15px; font-weight: 700; padding: 4px 8px; background: rgba(25, 25, 25, .8); transition: opacity 1s; overflow-wrap: anywhere; }
+  .feed.bad li { border-left: 5px solid var(--bad); }
+  .feed.good li { border-right: 5px solid var(--good); text-align: right; }
+  .feed li.old { opacity: .45; }
+  header .feed { margin-top: 8px; }
+  #queue { font-size: 15px; font-weight: 700; color: var(--bad); min-height: 18px; }
+  .likes { display: grid; gap: 4px; font-size: 14px; font-weight: 700; }
+  .likes .bar { height: 12px; background: #333; border: 2px solid var(--ink); }
+  #like-bar { height: 100%; width: 0; background: var(--bad); transition: width .3s; }
+
+  /* layar tertangkap / hasil / banner */
+  .cover { position: absolute; inset: 0; display: none; place-items: center; text-align: center; background: rgba(16, 16, 24, .6); }
+  .cover.on { display: grid; }
+  .cover .box { display: grid; gap: 8px; padding: 18px 26px; }
+  #revive .big { font-size: 56px; color: var(--hot); line-height: .9; }
+  #revive .n { font-size: 96px; color: var(--gold); line-height: 1; }
+  #revive p { font-size: 20px; font-weight: 700; }
+  #result .big { font-size: 52px; color: var(--hot); line-height: .9; }
+  #r-score { font-size: 84px; color: var(--paper); line-height: 1; }
+  #r-msg { font-size: 18px; font-style: italic; }
+  #r-best { color: var(--gold); font-size: 22px; }
+  #r-hero { color: var(--good); font-size: 20px; font-weight: 700; }
+  #banner { position: absolute; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(.6); opacity: 0; transition: all .25s; text-align: center; pointer-events: none; }
+  #banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner-big { font-size: 64px; color: var(--gold); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+  #banner-small { font-size: 26px; font-weight: 800; color: var(--paper); text-shadow: 2px 2px 0 var(--ink); }
+
+  /* WAJIB PORTRAIT (TikTok HP 9:16): satu tata letak saja, didesain di 540x960 lalu diskalakan
+     pas ke layar (lihat fitPortrait di live.js). Layar mendatar = kolom 9:16 di tengah.
+     Urutan: judul -> GAME -> daftar gift -> papan. Game ditaruh tinggi (di bawah kepala TikTok ~13%)
+     biar nggak ketutup kolom komen TikTok yang makan ~35% bawah layar; yang di bawah cuma papan & feed. */
+  #app { position: absolute; left: 50%; top: 0; width: 540px; height: 960px; transform-origin: top center; transform: translateX(-50%) scale(var(--k, 1));
+    align-content: start; gap: 8px; padding: 48px 10px 10px; }
+  header { display: contents; }
+  .title { order: 1; font-size: 34px; line-height: .95; text-align: center; color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+  .sub { order: 2; text-align: center; font-weight: 700; font-size: 15px; }
+  #stage { order: 3; }
+  header .panel { order: 4; margin-right: 10%; padding: 8px 10px; } /* kanan: tombol TikTok */
+  .legend { gap: 6px; }
+  .legend ul { gap: 2px; }
+  .legend li { grid-template-columns: 22px auto 1fr; column-gap: 5px; }
+  .legend li span { grid-row: auto; font-size: 16px; }
+  .legend li b { font-size: 14px; white-space: nowrap; }
+  .legend li em { font-size: 12px; }
+  h2 { font-size: 17px; margin-bottom: 4px; }
+  header .panel > h2 { display: none; } /* judul "Gift = efek" dibuang: hemat tempat, Hambatan/Buff sudah jelas */
+  .legend h3 { font-size: 15px; }
+  .bottom { order: 5; display: grid; gap: 8px; align-content: start; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title bc">Catch Me</div>
+    <div class="sub">Komen / join = kamu ikut ngejar maskot! Gift: jegal atau selametin!</div>
+    <div class="panel">
+      <h2 class="bc">Gift = efek</h2>
+      <div class="legend">
+        <div><h3 class="bc bad">😈 Hambatan</h3><ul id="legend-bad"></ul></div>
+        <div><h3 class="bc good">😇 Buff</h3><ul id="legend-good"></ul></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="stage">
+    <canvas id="game" width="960" height="680"></canvas>
+    <div id="revive" class="cover"><div class="box">
+      <div class="big bc">Tertangkap!</div>
+      <div class="n bc" id="revive-n">10</div>
+      <p>Kirim gift apa aja dalam <span id="revive-sec">10</span> detik buat hidupin lagi!</p>
+    </div></div>
+    <div id="result" class="cover"><div class="box panel">
+      <div class="big bc" id="r-title">Ketangkep bos!</div>
+      <div id="r-msg"></div>
+      <div class="bc" id="r-score">0 M</div>
+      <div class="bc" id="r-best"></div>
+      <div id="r-hero"></div>
+      <div>Run baru sebentar lagi…</div>
+    </div></div>
+    <div id="banner"><div id="banner-big" class="bc"></div><div id="banner-small"></div></div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel boards">
+      <div><h2 class="bc bad">😈 Penjegal</h2><ol id="b-bad"></ol></div>
+      <div><h2 class="bc good">😇 Penyelamat</h2><ol id="b-good"></ol></div>
+    </div>
+    <div id="queue"></div>
+    <div class="feeds">
+      <ul id="feed-bad" class="feed bad"></ul>
+      <ul id="feed-good" class="feed good"></ul>
+    </div>
+    <div class="likes panel">❤️ Tap layar buat hujan koin<div class="bar"><div id="like-bar"></div></div></div>
+  </div>
+</div>
+<script src="game-core.js"></script>
+<script src="live.js"></script>
+</body>
+</html>
